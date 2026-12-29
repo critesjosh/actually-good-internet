@@ -1734,7 +1734,7 @@ async def agents(req: Request):
         raise HTTPException(status_code=403, detail="This request came from another site")
     if req.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
         raise HTTPException(status_code=415, detail="Send JSON")
-    status, body = await answer(await read_body(req, MAX_FORM_BYTES), req.headers, Reader(reader_store(req), partial(start_build, req.scope["env"])))
+    status, body = await answer(await read_body(req, MAX_FORM_BYTES), req.headers, Reader(reader_store(req), partial(start_build, req.scope["env"]), f"{req.url.scheme}://{site_host(req)}"))
     headers = {"Cache-Control": HEADERS["Cache-Control"], "X-Content-Type-Options": "nosniff"}
     if body is None:
         return Response(status_code=status, headers=headers)

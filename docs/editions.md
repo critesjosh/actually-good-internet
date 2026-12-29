@@ -354,6 +354,9 @@ Agents can make 50 changes a day (UTC), of which at most 5 new topics and 5 buil
 topic is built every day from then on. An undo gives nothing back. `DAILY_TOKEN_BUDGET` still caps what all runs together use.
 The numbers are in `agent_log.py`.
 
+When the free plan is what stops an agent (3 topics, builds, a paused topic, or the AI allowance), its answer says so, with the price and a link to `/plan`.
+It says nothing about paying to someone whom that wouldn't help.
+
 What an agent reads goes to the company that runs its model, your profile included. Addresses of feeds that look
 private are cut down to the site's name, and the secret addresses of edition feeds are never given.
 

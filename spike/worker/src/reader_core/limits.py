@@ -116,6 +116,18 @@ async def limit_by_hand(db: Database, account: str) -> int | None:
     return rows[0]["topics"] if rows else None
 
 
+async def any_left(db: Database, account: str, what: str) -> bool:
+    """Whether take() would still give one now, without using it."""
+    if account == OWNER:
+        return True
+    pays = bool((await db.all(f"SELECT {_PAYS} AS pays", account))[0]["pays"])
+    allowed = ALLOWED[what]
+    apart = pays and not allowed.all_in  # as _take() counts it
+    used = (await db.all("SELECT COALESCE(SUM(CASE WHEN account = ? THEN amount END), 0) AS own, COALESCE(SUM(amount), 0) AS all_of_them FROM account_usage WHERE day = ? AND what = ?",
+                         account, today(), f"paid {what}" if apart else what))[0]
+    return used["own"] < (allowed.paid if pays else allowed.each) and (apart or used["all_of_them"] < allowed.together)
+
+
 async def take(db: Database, account: str, what: str, amount: int = 1, day: str | None = None) -> bool:
     """Use some of today's allowance, or return False if that is more than the account, or everyone on the free plan, has left."""
     return account == OWNER or await _take(db, account, what, amount, day) is not None

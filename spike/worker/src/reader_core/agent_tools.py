@@ -19,8 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from .agent_log import PER_DAY, PER_DAY_OF, AgentLog, CantChange
 from .bluesky import BLUESKY
 from .feeds import FeedSpec, Source
-from .limits import PAID_TOPICS, UsedUp, limit_by_hand, topic_limit
+from .limits import ALLOWED, OUT_OF_TOKENS, PAID_TOPICS, UsedUp, any_left, limit_by_hand, topic_limit
 from .page import HAS_PLAN
+from .plan_page import PRICES
 from .profile import MAX_PROFILE_CHARS, PROFILE_LABELS
 from .profile import read_profile as check_profile
 from .rss import RSS
@@ -134,6 +135,7 @@ class Reader:
 
     store: EditionStore
     start_build: Callable[[EditionStore, str], Awaitable[bool]]  # of a topic's edition. False if one is still running
+    site: str = ""  # its address, like https://reader.example, for links
 
     @property
     def log(self) -> AgentLog:
@@ -178,9 +180,24 @@ async def _title(reader: Reader, post_id: str) -> str | None:
     return found["title"] or excerpt(found["body"], 90) or None
 
 
+async def _offer(reader: Reader, has: str) -> str:
+    """What the paid plan would change about a limit, as a fact, or nothing for someone whom paying wouldn't help. ``has`` follows "The paid plan"."""
+    db, account = reader.store.db, reader.store.account
+    limit = await topic_limit(db, account)
+    if not HAS_PLAN.get() or limit is None or limit >= PAID_TOPICS or await limit_by_hand(db, account) is not None:
+        return ""
+    return f" The paid plan {has}, for {PRICES}: {reader.site}/plan"
+
+
+async def _paused(reader: Reader) -> str:
+    return "No new editions, because the user has more topics than their plan has. They can make room for it by removing others on the site." + await _offer(reader, f"has up to {PAID_TOPICS} topics")
+
+
 async def list_topics(reader: Reader, _: Arguments) -> dict:
     days = await reader.store.latest_days()
-    return {"topics": [{"id": t.id, "name": t.name, "wants": t.intention, "latest_edition": days.get(t.id)} for t in await reader.store.topics()]}
+    paused = await reader.store.paused()
+    topics = [{"id": t.id, "name": t.name, "wants": t.intention, "latest_edition": days.get(t.id), **({"paused": True} if t.id in paused else {})} for t in await reader.store.topics()]
+    return {"topics": topics, **({"why_paused": await _paused(reader)} if paused else {})}
 
 
 async def read_topic(reader: Reader, args: OneTopic) -> dict:
@@ -191,7 +208,8 @@ async def read_topic(reader: Reader, args: OneTopic) -> dict:
         sources.append({"type": s.type, "value": value, "favorite": s.favorite, **({"address_hidden": True} if hidden else {})})
     waiting = [{k: c[k] for k in ("field", "old", "new", "why")} for c in await reader.store.changes(topic.id) if c["state"] == "pending"]
     return {"id": topic.id, "name": topic.name, "wants": topic.intention, "looks_for": topic.focus, "avoids": topic.deprioritize,
-            "language": topic.language, "sources": sources, "changes_waiting_for_the_user": waiting}
+            "language": topic.language, "sources": sources, "changes_waiting_for_the_user": waiting,
+            **({"paused": await _paused(reader)} if topic.id in await reader.store.paused() else {})}
 
 
 async def _why_none(reader: Reader, topic_id: str) -> str:
@@ -204,16 +222,32 @@ async def _why_none(reader: Reader, topic_id: str) -> str:
     return f"This topic has no edition yet. The last try, on {last['edition_date']}, {'stopped because something went wrong' if last['notes'].get('error') else 'found nothing to show'}."
 
 
+async def _not_ranked(reader: Reader, edition: dict, latest: bool) -> str | None:
+    """What the model couldn't do for this edition, and why. Paying only helps with the ones to come."""
+    problems = edition["notes"].get("ranking_problems") or []
+    if not problems:
+        return None
+    ran_out = any(OUT_OF_TOKENS in p for p in problems)
+    why = "The daily AI allowance ran out" if ran_out else "The AI model wasn’t available"
+    so = "some new posts couldn’t be ranked" if edition["ranker"] == "llm" else "these are ordered by matching words only"
+    return f"{why}, so {so}." + (await _offer(reader, "has a larger allowance") if ran_out and latest else "")
+
+
 async def read_edition(reader: Reader, args: OneEdition) -> dict:
     topic = await _topic(reader, args.topic)
     edition = await reader.store.edition(topic.id, args.day.isoformat() if args.day else None)
+    paused = topic.id in await reader.store.paused()
+    if edition is None and paused and not args.day:
+        raise ToolError(f"This topic has no edition yet. {await _paused(reader)}")
     if edition is None:
         raise ToolError("There was no edition of this topic that day. Leave out the day for the latest." if args.day else await _why_none(reader, topic.id))
     older, newer = await reader.store.neighbours(topic.id, edition["edition_date"])
     posts = [{**_post(i), "why_picked": None if i["removed_at"] else i["reason"], "exploratory": bool(i["exploratory"]),
               "liked": bool(i["liked_at"]), "not_for_me": i["not_for_me"], "saved": bool(i["saved_at"])} for i in edition["items"]]
+    not_ranked = await _not_ranked(reader, edition, latest=not args.day)
+    about = {**({"paused": await _paused(reader)} if paused else {}), **({"not_all_ranked": not_ranked} if not_ranked else {})}
     return {"topic": topic.id, "day": edition["edition_date"], "older_day": older, "newer_day": newer,
-            "picked_by": "model" if edition["ranker"] == "llm" else "matching words", "next_is_being_built": bool(await reader.store.active_build(topic.id)), "posts": posts}
+            "picked_by": "model" if edition["ranker"] == "llm" else "matching words", "next_is_being_built": bool(await reader.store.active_build(topic.id)), **about, "posts": posts}
 
 
 async def read_saved(reader: Reader, args: Page) -> dict:
@@ -351,8 +385,7 @@ async def _make(reader: Reader, *change, **about) -> str:
 async def create_topic(reader: Reader, args: NewTopic) -> dict:
     topics, limit = await reader.store.topics(), await topic_limit(reader.store.db, reader.store.account)
     if limit is not None and len(topics) >= limit:
-        for_sale = HAS_PLAN.get() and await limit_by_hand(reader.store.db, reader.store.account) is None
-        raise ToolError(f"Nothing changed. The user can have {limit} topics at once, and has them. They can remove one on the site, under Topics{', or get the paid plan there, for up to ' + str(PAID_TOPICS) if for_sale and limit < PAID_TOPICS else ''}.")
+        raise ToolError(f"Nothing changed. The user can have {limit} topics at once, and has them. They can remove one on the site, under Topics.{await _offer(reader, f'has up to {PAID_TOPICS}')}")
     values = {"name": args.name, "intention": args.wants, "language": args.language, "focus": _with([], args.looks_for), "deprioritize": _with([], args.avoids),
               RSS.field: _with([], _new_feeds(args.feeds), True), BLUESKY.field: _with([], args.bluesky_searches)}
     values = {k: v if isinstance(v, str) else "\n".join(v) for k, v in values.items()}
@@ -444,6 +477,10 @@ async def build_edition(reader: Reader, args: OneTopic) -> dict:
         raise ToolError("Nothing started: today's edition is out already, and there is one a day. read_edition gives it.")
     if await reader.store.active_build(topic.id):
         raise ToolError("Nothing started: an edition of this topic is being built right now. Try read_edition in a few minutes.")
+    if topic.id in await reader.store.paused():
+        raise ToolError(f"Nothing started. This topic is paused. {await _paused(reader)}")
+    if not await any_left(reader.store.db, reader.store.account, "builds"):  # before the agents' own limit, which says that the site can still do it
+        raise ToolError(f"Nothing started. {UsedUp('builds')} That goes for the site too.{await _offer(reader, f'allows {ALLOWED['builds'].paid} a day on the site')}")
     change = await _make(reader, "build_edition", f"Asked for today’s edition of “{topic.name}”", {}, {}, feed_id=topic.id)  # first, so that the limit holds
     try:
         started = await reader.start_build(reader.store, topic.id)
