@@ -32,9 +32,9 @@ def render_turn_on_access() -> str:
     """The only page someone sees who isn't signed in, so it says nothing about whose reader it is."""
     return _before_sign_in("Turn on the sign-in", (
         f"<p>This is {APP_NAME}, a private reader. It stays closed until Cloudflare Access guards it. If it’s yours:</p>"
-        "<ol><li>In Cloudflare, open <b>Workers &amp; Pages</b>, then this Worker, then its <b>Access</b> tab. "
+        "<ol><li>In Cloudflare, open <b>Workers &amp; Pages</b>, then this Worker, then its <b>Security</b> tab. "
         "The first time, Cloudflare asks you to set up Zero Trust. The free plan is enough.</li>"
-        "<li>Select <b>Protect this Worker behind Access</b>, then <b>All traffic</b>.</li>"
+        "<li>Select <b>Enable access</b>, then <b>All traffic</b>.</li>"
         "<li>Under <b>Authentication policy</b>, let in only your own email address.</li>"
         "<li>Select <b>Apply Access</b>, wait a minute, then reload this page and sign in.</li></ol>"
         f"<p>{GUIDE}</p>"))

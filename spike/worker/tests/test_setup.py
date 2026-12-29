@@ -28,7 +28,7 @@ def db(monkeypatch):
 
 async def test_from_the_first_visit_to_the_first_topic(db):
     status, headers, body = await get("/", **NEW)
-    assert status == 403 and "Protect this Worker behind Access" in body and "<nav" not in body
+    assert status == 403 and "Enable access" in body and "<nav" not in body
     assert b"no-store" in headers[b"cache-control"]
     status, _, body = await get("/", SIGNED_IN, **NEW)
     assert status == 403 and 'action="/setup/sign-in"' in body
@@ -69,7 +69,7 @@ async def test_a_sign_in_in_the_settings_wins(db):
     assert (await get("/topics", SIGNED_IN))[0] == 200
     assert (await get("/topics", types.SimpleNamespace(aud="app-2")))[0] == 403
     status, _, body = await get("/", None)  # as on a site that was set up by hand
-    assert status == 403 and "Protect this Worker" not in body
+    assert status == 403 and "Enable access" not in body
 
 
 async def test_a_reader_whose_topics_were_all_removed_is_not_new(db):

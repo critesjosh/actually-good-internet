@@ -33,9 +33,9 @@ If the deploy fails with an error about D1 or permissions, see [When something d
 Open the reader's address, which Cloudflare shows after the deploy and which ends in `workers.dev`. Until this step is done
 it shows only instructions, to everyone.
 
-1. In Cloudflare, open **Workers & Pages**, then your reader (`actually-good-internet`, unless you gave it another name), then its **Access** tab. The first time, Cloudflare
+1. In Cloudflare, open **Workers & Pages**, then your reader (`actually-good-internet`, unless you gave it another name), then its **Security** tab. The first time, Cloudflare
    asks you to set up Zero Trust. Pick the Free plan.
-2. Select **Protect this Worker behind Access**, then **All traffic**.
+2. Select **Enable access**, then **All traffic**.
 3. Under **Authentication policy**, let in only your own email address. **Everyone you let in can read and change everything.**
 4. Select **Apply Access**, wait a minute, then open the reader again and sign in.
 5. Select **Open my reader**. From then on it accepts only this sign-in.
