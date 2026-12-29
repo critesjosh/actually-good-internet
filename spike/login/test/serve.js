@@ -8,7 +8,7 @@ import { login } from "../src/auth.js";
 import { handler } from "../src/index.js";
 
 const env = {
-  BASE_URL: "https://reader.example", APP_NAME: "Reader", MAIL_FROM: "login@reader.example", LIMITS: '{"mailsPerHour": 5, "mailsPerDay": 100, "guessesPerHour": 10}', AUTH_SECRET: "a secret that only these tests use, 9f2c71",
+  BASE_URL: "https://reader.example", APP_NAME: "Reader", MAIL_FROM: "login@reader.example", LIMITS: '{"mailsPerHour": 3, "mailsPerDay": 100, "guessesPerHour": 9}', AUTH_SECRET: "a secret that only these tests use, 9f2c71",
   GOOGLE_CLIENT_ID: "g", GOOGLE_CLIENT_SECRET: "g", GITHUB_CLIENT_ID: "h", GITHUB_CLIENT_SECRET: "h",
   ...(process.argv.includes("--no-bot-check") ? {} : { TURNSTILE_SITE_KEY: "site-key", TURNSTILE_SECRET_KEY: "t" }),
 };

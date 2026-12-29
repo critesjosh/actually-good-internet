@@ -298,7 +298,7 @@ async def test_guessing_from_many_addresses_ends_after_ten(new, name):
         await new().join("guessed")
     got = await asyncio.gather(*(new().send_form("/sign-in", email=name, password="wrong password") for _ in range(30)))
     codes = [g.status_code for g in got]
-    assert codes.count(401) <= 10 and set(codes) <= {401, 403}
+    assert codes.count(401) <= 9 and set(codes) <= {401, 403}
     late = await new().send_form("/sign-in", email=name, password=PASSWORD)
     if name != "GUESSED@x.example":  # the same address as in small letters, which is used up by now
         assert 401 in codes
@@ -329,7 +329,7 @@ async def test_a_browser_that_got_in_before_is_not_held_up_by_others(new):
     by_google = new()
     assert await by_google.with_provider("google", id="held", email="held@x.example", verified=True) == "/"
     assert (await by_google.send_form("/sign-in", email="held@x.example", password=PASSWORD)).status_code == 303
-    # It has ten of its own, and none for anyone else's account.
+    # It has tries of its own, and none for anyone else's account.
     await new().join("other_held")
     for _ in range(11):
         await new().send_form("/sign-in", email="other_held@x.example", password="wrong password")
@@ -346,7 +346,7 @@ async def test_a_browser_that_got_in_before_is_not_held_up_by_others(new):
         b = new()
         b.cookies.update(cookies)
         got.append((await b.send_form("/sign-in", email="held@x.example", password="wrong password")).status_code)
-    assert got == [401] * 10 + [403]
+    assert got == [401] * 9 + [403] * 2
 
 
 @needs_login
@@ -552,7 +552,7 @@ async def test_one_person_gets_few_emails_wherever_they_are_asked_for(new):
     await new().send_form("/sign-up", email="zoe@x.example")
     for _ in range(8):
         assert "on its way" in (await new().send_form("/forgot", email="zoe@x.example")).text
-    assert len(await new().mails("zoe@x.example")) == 5
+    assert len(await new().mails("zoe@x.example")) == 3
     b = new()
     assert [(await b.send_form("/sign-up", email=f"zoe{n}@x.example")).status_code for n in range(4)] == [200, 200, 200, 422]
 
