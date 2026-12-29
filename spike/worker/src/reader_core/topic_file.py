@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 from xml.etree import ElementTree as ET
 
 from pydantic import ValidationError
@@ -22,6 +22,10 @@ from .topic_form import form_values, new_id
 MAX_FILE_BYTES = 200_000
 MAX_LIST = 1000  # far more than a topic can hold, and little enough to read quickly
 _KEY = re.compile(r"(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9]{20,}")  # a long run without the hyphens of a readable address
+# What public feeds have after the "?": which kind of feed, or which part of a site. Never free text, or an agent could put what it read in there.
+_HARMLESS = frozenset("alt atom author blog cat category cid feed format hl jc lang language limit locale max-results order orderby page paged post_type redirect rss section sort subject tag type utm_campaign utm_medium utm_source".split())
+_PLAIN = re.compile(r"-?\d{1,6}|[A-Za-z_-]{0,20}\d{0,2}")  # a word or a short number
+_CHANNEL = re.compile(r"UC[\w-]{22}", re.ASCII)  # a YouTube channel, which is as public as its page
 NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 _NOT_OURS = "This isn’t a topic file or an OPML file."
 _IN_FORM = {"version", "id", "name", "intention", "focus", "deprioritize", "sources", "language"}
@@ -34,9 +38,16 @@ def file_id(topic: FeedSpec) -> str:
 
 def looks_private(url: str) -> bool:
     """Whether something in the address could be a key to a paid or private feed, like the one of our own
-    edition feeds. A guess: it can't tell a key that looks like words, or one the feed only redirects to."""
+    edition feeds. Anything after a "?" could be one, unless it's known not to be. A guess: it can't tell a key that looks like words, or one the feed only redirects to."""
     parts = urlsplit(url)
-    return bool(parts.query or parts.username or parts.password or any(_KEY.fullmatch(p.partition(".")[0]) for p in parts.path.split("/")))
+    return bool(not _harmless(parts.hostname, parts.query) or parts.username or parts.password or any(_KEY.fullmatch(p.partition(".")[0]) for p in parts.path.split("/")))
+
+
+def _harmless(host: str | None, query: str) -> bool:
+    return all(
+        name == "channel_id" and host in ("www.youtube.com", "youtube.com") and _CHANNEL.fullmatch(value) or name.lower() in _HARMLESS and _PLAIN.fullmatch(value)
+        for name, value in parse_qsl(query, keep_blank_values=True)
+    )
 
 
 def maybe_private(topic: FeedSpec) -> list[str]:

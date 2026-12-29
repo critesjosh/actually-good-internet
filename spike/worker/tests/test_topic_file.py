@@ -7,7 +7,7 @@ import pytest
 
 from reader_core.feeds import FEEDS, Source
 from reader_core.page import render_topic_form
-from reader_core.topic_file import maybe_private, read_file, to_json, to_opml
+from reader_core.topic_file import looks_private, maybe_private, read_file, to_json, to_opml
 from reader_core.topic_form import form_values, read_topic
 
 V1 = {"id": "g", "name": "Garden", "intention": "grow food", "sources": ["rss"], "rss": ["https://g.example/feed"], "favorites": ["https://g.example/feed"]}
@@ -61,6 +61,25 @@ def test_feeds_that_may_be_private_are_pointed_out():
     f = FEEDS[0].model_copy(update={"sources": [Source(type="rss", value=u) for u in ("https://a.example/feed", "https://b.example/feed?token=x", "https://me:pw@c.example/feed", "https://r.example/feeds/" + "0a" * 16, "https://d.example/k3" + "yX" * 10 + ".xml", "https://e.example/2026-notes-on-long-readable-names/feed")]})
     assert maybe_private(f) == ["https://b.example/feed?token=x", "https://me:pw@c.example/feed", "https://r.example/feeds/" + "0a" * 16, "https://d.example/k3" + "yX" * 10 + ".xml"]
     assert "b.example/feed?token=x</li>" in render_topic_form([], form_values(f), f) and "may be private" not in render_topic_form([], form_values(FEEDS[1]), FEEDS[1])
+
+
+@pytest.mark.parametrize("address", [
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UC" + "a1B-_" * 4 + "xY",  # as the app itself finds them, like the next one
+    "https://lemmy.example/feeds/c/football.xml?sort=New", "https://a.example/?feed=rss2", "https://a.example/?feed=rss2&cat=12", "https://a.example/blog?format=rss",
+    "https://a.example/feeds/posts/default?alt=rss&max-results=25", "https://a.example/showFeed?type=etoc&feed=rss&jc=abcd20", "https://a.example/feed?lang=en-US", "https://a.example/feed?rss", "https://a.example/feed?utm_source=rss",
+])
+def test_public_feeds_with_something_after_the_question_mark(address):
+    assert not looks_private(address)
+
+
+@pytest.mark.parametrize("address", [
+    "https://paid.example/feeds/videos.xml?channel_id=UC" + "a1B-_" * 4 + "xY", "https://www.youtube.com/feeds/videos.xml?channel_id=secret",
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UC" + "a1B-_" * 4 + "xY&key=abc", "https://p.example/feed?format=rss&auth=abc", "https://p.example/feed?format=rss;token=abc",
+    "https://p.example/feed?feed=a8f3k2m9x1", "https://p.example/?a8f3k2m9x1", "https://p.example/feed?lang=en%26token=abc", "https://p.example/feed?about=works+at+acme", "https://me:pw@p.example/feed?format=rss",
+    "https://p.example/feed?user=12", "https://p.example/feed?tag=works+at+acme",
+])
+def test_anything_else_after_it_may_be_a_key(address):
+    assert looks_private(address)
 
 
 def test_a_long_or_partly_unusable_list_is_cut_and_said():
