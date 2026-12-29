@@ -1,0 +1,39 @@
+{
+  "name": "reader",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "repository": "https://github.com/critesjosh/actually-good-internet",
+  "scripts": {
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate && uv run pywrangler deploy",
+    "dev": "wrangler d1 migrations apply DB --local && uv run pywrangler dev",
+    "test": "uv run pytest -q",
+    "update": "python3 scripts/update.py"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OPENROUTER_API_KEY": {
+        "description": "Required. Runs the AI model that ranks posts. Create a key at [OpenRouter](https://openrouter.ai/settings/keys) and add a few dollars of credit."
+      },
+      "BLUESKY_HANDLE": {
+        "description": "Optional. Your Bluesky handle, like `name.bsky.social`, so topics can search Bluesky posts."
+      },
+      "BLUESKY_APP_PASSWORD": {
+        "description": "Optional. An [app password](https://bsky.app/settings/app-passwords) for that handle, not your own password."
+      },
+      "TAVILY_API_KEY": {
+        "description": "Optional. Finds feeds on the web when you draft a topic. Create a key at [Tavily](https://app.tavily.com/)."
+      },
+      "OPENROUTER_MODEL": {
+        "description": "The model that ranks posts. Keep the default unless you know you want another."
+      },
+      "DAILY_TOKEN_BUDGET": {
+        "description": "The most the model may use per day, in tokens. It limits what you can be charged."
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Secrets of the login Worker. On Cloudflare: npx wrangler secret put <NAME>
+# Any long random text, such as from: openssl rand -base64 32
+AUTH_SECRET=
+# A provider without both of its values isn't offered.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+# The bot check on the forms to sign up and to ask for a new password. Off without its secret.
+# Its site key is in wrangler.jsonc. Answers count only from the host in BASE_URL.
+TURNSTILE_SECRET_KEY=

@@ -1,0 +1,5 @@
+[
+  {"id": "ai-eng", "intention": "Learn how to build production-grade AI agents and meet other developers doing this", "focus": ["production case studies", "agent evaluations", "observability"], "deprioritize": ["generic hype", "framework launch announcements"]},
+  {"id": "philosophy", "intention": "Read thoughtful writing on early modern philosophy, especially Spinoza", "focus": ["close reading", "primary texts"], "deprioritize": ["self-help", "quote listicles"]},
+  {"id": "crypto", "intention": "Understand post-quantum cryptography well enough to evaluate libraries", "focus": ["lattice cryptography", "implementation pitfalls", "standards"], "deprioritize": ["cryptocurrency prices"]}
+]

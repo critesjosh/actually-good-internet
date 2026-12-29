@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Cryptography Weekly</title>
+    <link>https://www.cryptoweekly.example.com</link>
+    <description>Notes</description>
+    <image><url>https://substackcdn.com/image/fetch/x.png</url></image>
+    <item><title>Lattices for normal people</title><link>https://www.cryptoweekly.example.com/p/lattices</link><guid>lattices</guid></item>
+  </channel>
+</rss>

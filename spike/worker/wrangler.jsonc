@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "actually-good-internet",
+  "main": "src/entry.py",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["python_workers", "python_workflows", "global_fetch_strictly_public"],
+  // The reader opens at <name>.<your subdomain>.workers.dev. It shows nothing but setup
+  // steps until Cloudflare Access guards it.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Needs the Workers Paid plan. The free plan stops a step after 10 ms.
+  // The most Cloudflare allows. All topics of a daily run count together, at about 5 seconds each.
+  "limits": { "cpu_ms": 300000 },
+  // The daily editions are built at 11:00 UTC. Change to taste.
+  "triggers": { "crons": ["0 11 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "reader",
+      // The deploy button fills this in. By hand: `npx wrangler d1 create reader`
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "workflows": [
+    {
+      "name": "reader-editions",
+      "binding": "EDITION_WORKFLOW",
+      "class_name": "EditionWorkflow"
+    }
+  ],
+  "vars": {
+    "OPENROUTER_MODEL": "deepseek/deepseek-v4.1-flash-1214",
+    // The most the model may use per UTC day, in tokens, over all topics.
+    "DAILY_TOKEN_BUDGET": "600000"
+    // ACCESS_AUD: the audience tag of your Access application (not a secret). Leave it out
+    // and choose the sign-in on the first-run page. If it is set, it wins over that choice.
+    // LIMITS: what other accounts than yours may use a day, where there is a login. See src/reader_core/limits.py.
+    // CONTACT_EMAIL: turns on /about and /privacy, and is shown there. Read the policy in
+    // src/reader_core/public_pages.py first: it has to be true for your copy too.
+  }
+  // Secrets are listed in .dev.vars.example.
+}

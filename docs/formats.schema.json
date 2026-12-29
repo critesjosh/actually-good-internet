@@ -1,0 +1,644 @@
+{
+  "topic": {
+    "version": 2,
+    "schema": {
+      "$defs": {
+        "Source": {
+          "description": "One place a topic gets posts from: one feed, or one search.",
+          "properties": {
+            "type": {
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "title": "Type",
+              "type": "string"
+            },
+            "value": {
+              "minLength": 1,
+              "title": "Value",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "title": "Favorite",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "title": "Source",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "version": {
+          "default": 2,
+          "title": "Version",
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "intention": {
+          "maxLength": 500,
+          "minLength": 3,
+          "title": "Intention",
+          "type": "string"
+        },
+        "focus": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Focus",
+          "type": "array"
+        },
+        "deprioritize": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Deprioritize",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "language": {
+          "default": "en",
+          "title": "Language",
+          "type": "string"
+        },
+        "edition_size": {
+          "default": 15,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Edition Size",
+          "type": "integer"
+        },
+        "exploration_ratio": {
+          "default": 0.3333333333333333,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Exploration Ratio",
+          "type": "number"
+        },
+        "max_per_author": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Max Per Author",
+          "type": "integer"
+        },
+        "min_score": {
+          "default": 0.5,
+          "title": "Min Score",
+          "type": "number"
+        },
+        "min_exploratory_score": {
+          "default": 0.4,
+          "title": "Min Exploratory Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "intention"
+      ],
+      "title": "FeedSpec",
+      "type": "object"
+    }
+  },
+  "post": {
+    "version": 1,
+    "schema": {
+      "$defs": {
+        "Person": {
+          "description": "A public author. Never merged with another person on name alone.",
+          "properties": {
+            "provider": {
+              "title": "Provider",
+              "type": "string"
+            },
+            "external_id": {
+              "title": "External Id",
+              "type": "string"
+            },
+            "display_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Display Name"
+            },
+            "handle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Handle"
+            },
+            "bio": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Bio"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/ProfileLink"
+              },
+              "title": "Links",
+              "type": "array"
+            }
+          },
+          "required": [
+            "provider",
+            "external_id"
+          ],
+          "title": "Person",
+          "type": "object"
+        },
+        "ProfileLink": {
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/ProfileLinkKind"
+            },
+            "url": {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            },
+            "evidence": {
+              "title": "Evidence",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "url",
+            "evidence"
+          ],
+          "title": "ProfileLink",
+          "type": "object"
+        },
+        "ProfileLinkKind": {
+          "description": "What a link to a person points at, best first (see ``people.rank_links``).",
+          "enum": [
+            "bluesky",
+            "personal_site",
+            "substack",
+            "mastodon",
+            "other"
+          ],
+          "title": "ProfileLinkKind",
+          "type": "string"
+        }
+      },
+      "description": "One original post or article. ``content`` is the source's own text, never rewritten.",
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "external_id": {
+          "title": "External Id",
+          "type": "string"
+        },
+        "canonical_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "content": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content"
+        },
+        "title_is_html": {
+          "default": false,
+          "title": "Title Is Html",
+          "type": "boolean"
+        },
+        "content_is_html": {
+          "default": false,
+          "title": "Content Is Html",
+          "type": "boolean"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Person"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "byline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Byline"
+        },
+        "linked_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Linked Url"
+        },
+        "linked_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Linked Title"
+        },
+        "links": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Url"
+        },
+        "discovery": {
+          "default": "subscription",
+          "enum": [
+            "subscription",
+            "search",
+            "web_search",
+            "directory"
+          ],
+          "title": "Discovery",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "external_id",
+        "canonical_url"
+      ],
+      "title": "Item",
+      "type": "object"
+    }
+  },
+  "score": {
+    "version": 1,
+    "schema": {
+      "description": "How well one post fits one topic, and what said so. A row of `judgments`.",
+      "properties": {
+        "feed_id": {
+          "title": "Feed Id",
+          "type": "string"
+        },
+        "spec_hash": {
+          "title": "Spec Hash",
+          "type": "string"
+        },
+        "post_id": {
+          "title": "Post Id",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "exploratory": {
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Exploratory",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "judged_at": {
+          "title": "Judged At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feed_id",
+        "spec_hash",
+        "post_id",
+        "score",
+        "exploratory",
+        "reason",
+        "model",
+        "prompt",
+        "judged_at"
+      ],
+      "title": "Score",
+      "type": "object"
+    }
+  },
+  "edition": {
+    "version": 1,
+    "schema": {
+      "$defs": {
+        "EditionItem": {
+          "description": "A row of `edition_items`.",
+          "properties": {
+            "edition_id": {
+              "title": "Edition Id",
+              "type": "string"
+            },
+            "rank": {
+              "minimum": 1,
+              "title": "Rank",
+              "type": "integer"
+            },
+            "post_id": {
+              "title": "Post Id",
+              "type": "string"
+            },
+            "exploratory": {
+              "enum": [
+                0,
+                1
+              ],
+              "title": "Exploratory",
+              "type": "integer"
+            },
+            "score": {
+              "title": "Score",
+              "type": "number"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          "required": [
+            "edition_id",
+            "rank",
+            "post_id",
+            "exploratory",
+            "score",
+            "reason"
+          ],
+          "title": "EditionItem",
+          "type": "object"
+        }
+      },
+      "description": "One topic's posts for one day, in order. The choice and order never change once published. A row of `editions` with its items.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "feed_id": {
+          "title": "Feed Id",
+          "type": "string"
+        },
+        "edition_date": {
+          "title": "Edition Date",
+          "type": "string"
+        },
+        "published_at": {
+          "title": "Published At",
+          "type": "string"
+        },
+        "ranker": {
+          "enum": [
+            "llm",
+            "keyword"
+          ],
+          "title": "Ranker",
+          "type": "string"
+        },
+        "notes": {
+          "additionalProperties": true,
+          "title": "Notes",
+          "type": "object"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EditionItem"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "feed_id",
+        "edition_date",
+        "published_at",
+        "ranker",
+        "notes",
+        "items"
+      ],
+      "title": "Edition",
+      "type": "object"
+    }
+  },
+  "topic_change": {
+    "version": 1,
+    "schema": {
+      "description": "One line to put in or take out of a topic, and what the reader decided. A row of `topic_changes`.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "feed_id": {
+          "title": "Feed Id",
+          "type": "string"
+        },
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "focus",
+            "deprioritize",
+            "bluesky_queries"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "old": {
+          "title": "Old",
+          "type": "string"
+        },
+        "new": {
+          "title": "New",
+          "type": "string"
+        },
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "accepted",
+            "dismissed",
+            "undone"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "accepted_nr": {
+          "title": "Accepted Nr",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "decided_at": {
+          "title": "Decided At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "feed_id",
+        "comment",
+        "field",
+        "old",
+        "new",
+        "position",
+        "why",
+        "state",
+        "accepted_nr",
+        "created_at",
+        "decided_at"
+      ],
+      "title": "TopicChange",
+      "type": "object"
+    }
+  }
+}

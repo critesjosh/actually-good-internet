@@ -1,0 +1,19 @@
+{
+  "cursor": "25",
+  "posts": [
+    {
+      "uri": "at://did:plc:abc123/app.bsky.feed.post/3lxyzrkey1",
+      "cid": "bafy1",
+      "author": {"did": "did:plc:abc123", "handle": "ada.example.org", "displayName": "Ada Example", "description": "Builds agents. Reads philosophy."},
+      "record": {"$type": "app.bsky.feed.post", "text": "We cut agent failures in half by adding trace-based evals. Writeup soon.", "createdAt": "2026-12-10T15:00:00.000Z"},
+      "indexedAt": "2026-12-10T15:00:01.000Z"
+    },
+    {
+      "uri": "at://did:plc:def456/app.bsky.feed.post/3lxyzrkey2",
+      "cid": "bafy2",
+      "author": {"did": "did:plc:def456", "handle": "bob.bsky.social", "displayName": "Bob"},
+      "record": {"$type": "app.bsky.feed.post", "text": "Anyone running LLM agents in prod want to compare notes on observability?", "createdAt": "2026-12-11T08:30:00.000Z"},
+      "indexedAt": "2026-12-11T08:30:01.000Z"
+    }
+  ]
+}

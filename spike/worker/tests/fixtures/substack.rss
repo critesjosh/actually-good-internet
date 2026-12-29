@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>Applied Agents</title>
+    <description>Field notes on shipping LLM systems</description>
+    <link>https://appliedagents.substack.com</link>
+    <image><url>https://substackcdn.com/image/fetch/logo.png</url><title>Applied Agents</title><link>https://appliedagents.substack.com</link></image>
+    <generator>Substack</generator>
+    <item>
+      <title>Evals before vibes</title>
+      <description>Why we wrote the eval set before the agent.</description>
+      <link>https://appliedagents.substack.com/p/evals-before-vibes</link>
+      <guid isPermaLink="false">https://appliedagents.substack.com/p/evals-before-vibes</guid>
+      <dc:creator>Sam Writer</dc:creator>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+      <content:encoded><![CDATA[<p>Public excerpt about agent evaluations.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

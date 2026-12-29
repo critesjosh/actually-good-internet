@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The login of a site that others can sign up to. It has no address of its own: only the reader's
+  // Worker can call it, through its LOGIN binding (see "Login" in docs/editions.md).
+  // Fill in what says "example", and the ID of the reader's database.
+  "name": "actually-good-internet-login",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // The same database as the reader. The login_* tables have migrations of their own, so a reader without a login doesn't get them.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "reader",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_table": "login_migrations"
+    }
+  ],
+  // Needs the domain set up under Email Service in the Cloudflare dashboard first.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "BASE_URL": "https://reader.example.com",
+    "APP_NAME": "Actually Good Internet",
+    "MAIL_FROM": "login@mail.example.com",
+    // The bot check (Cloudflare Turnstile). This key is public, and does nothing until its secret, TURNSTILE_SECRET_KEY, is there too.
+    "TURNSTILE_SITE_KEY": ""
+    // LIMITS: how many emails and wrong passwords are allowed, if not what auth.js says.
+  }
+  // Secrets are listed in .dev.vars.example.
+}

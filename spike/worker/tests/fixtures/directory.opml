@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>Small web sample</title></head>
+  <body>
+    <outline text="Blogs">
+      <outline type="rss" text="Ada's notebook" xmlUrl="https://ada.example.org/feed.atom" htmlUrl="https://ada.example.org/"/>
+      <outline type="rss" title="Applied Agents" text="Applied Agents" xmlUrl="https://appliedagents.substack.com/feed"/>
+    </outline>
+  </body>
+</opml>

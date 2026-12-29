@@ -1,0 +1,21 @@
+{
+  "name": "reader-login",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate && wrangler deploy",
+    "deploy:agenticpossible": "wrangler d1 migrations apply DB --remote --config wrangler.agenticpossible.jsonc && wrangler deploy --config wrangler.agenticpossible.jsonc",
+    "schema": "node --no-warnings scripts/schema.js"
+  },
+  "dependencies": {
+    "@better-auth/core": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "better-auth": "1.7.32"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
