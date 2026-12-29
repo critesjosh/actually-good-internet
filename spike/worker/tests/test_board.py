@@ -392,7 +392,7 @@ async def test_the_daily_run_checks_before_it_publishes(db, world, monkeypatch):
 
 async def test_subscribing_puts_it_in_the_menu_and_counts(db, world):
     post = await posted(db, world)
-    assert location(await see(world, "/", "bob")) == "/topics/new"
+    assert location(await see(world, "/", "bob")) == "/start"
     assert location(await do(world, f"/board/{post}/subscribe", "bob")) == f"/board/{post}"
     await do(world, f"/board/{post}/subscribe", "bob")
     assert f'<a href="/board/{post}">Gardens</a>' in (await see(world, "/saved", "bob"))[2]

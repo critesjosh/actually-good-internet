@@ -50,7 +50,7 @@ from reader_core.feedback import MAX_COMMENT, MIN_COMMENT, propose_changes
 from reader_core.feeds import FeedSpec
 from reader_core.find_people import find_people, judge_people, recheck_people
 from reader_core.home_page import HOME_HEADERS, render_home
-from reader_core.limits import OUT_OF_TOKENS, PAID_PRICES, PAID_TOPICS, AccountTokens, Paused, UsedUp, clear_old_usage, use_setting, limit_by_hand, subscription_limit, take, topic_limit
+from reader_core.limits import HOUSE, OUT_OF_TOKENS, PAID_PRICES, PAID_TOPICS, AccountTokens, Paused, UsedUp, clear_old_usage, use_setting, limit_by_hand, subscription_limit, take, topic_limit
 from reader_core.login import API, PUBLIC, Answer, Login, LoginDown, Person
 from reader_core.login_pages import BOT_CHECK_FIELD, BOT_CHECK_HEADERS, PROVIDERS, problem_of, render_account, render_check_mail, render_connect, render_delete_account, render_deleted, render_down, render_forgot, render_forgot_sent, render_go_on, render_moved, render_reset, render_sign_in, render_sign_up, render_sign_up_closed, render_signed_out
 from reader_core.mcp import answer
@@ -64,8 +64,11 @@ from reader_core.public_pages import render_about, render_privacy
 from reader_core.rss import RssAdapter
 from reader_core.setup import EXAMPLES, check_keys
 from reader_core.setup_page import render_claim, render_no_tables, render_setup, render_turn_on_access
+from reader_core.start_page import render_offers, render_start, render_starters
+from reader_core.starters import STARTERS, put_up, states, take_down
 from reader_core.store import OWNER, Deployment, EditionStore, run_key
 from reader_core.suggest import find_feeds, judge_feeds, search_sites, starting_feeds
+from reader_core.text import excerpt
 from reader_core.topic_draft import MAX_SENTENCE, MIN_SENTENCE, draft_topic
 from reader_core.topic_file import MAX_FILE_BYTES, file_id, maybe_private, read_file, to_json, to_opml
 from reader_core.topic_form import form_values, read_topic, version_of
@@ -451,7 +454,7 @@ async def read_edition(req: Request, feed_id: str | None, day: str | None = None
         if feed_id is None and FOLLOWED.get():
             return go(f"/board/{FOLLOWED.get()[0][0]}")
         if feed_id is None and not await store.topics(removed=True):
-            return go("/setup" if store.account == OWNER else "/topics/new")
+            return go("/setup" if store.account == OWNER else "/start")
         return page(render_message(topics, "No topics", "Add one under Topics to get a daily edition."))
     feed = find(topics, feed_id) if feed_id else topics[0]
     if feed is None:
@@ -462,9 +465,32 @@ async def read_edition(req: Request, feed_id: str | None, day: str | None = None
     if edition is None and day:
         return page(render_message(topics, "No edition that day", "Pick a topic above to read its latest edition."), 404)
     if edition is None:
-        return page(render_empty(topics, feed, await store.last_run(feed.id), bool(await store.active_build(feed.id)), paused))
+        building = bool(await store.active_build(feed.id))
+        meanwhile = await offers(req, f"/f/{feed.id}", "While you wait") if building and await store.first_day() is None else ""
+        return page(render_empty(topics, feed, await store.last_run(feed.id), building, paused, meanwhile))
     older, newer = await store.neighbours(feed.id, edition["edition_date"])
-    return page(render_edition(topics, feed, edition, older, newer, paused=paused, first=edition["edition_date"] == await store.first_day()))
+    return page(render_edition(topics, feed, edition, older, newer, paused=paused, first=edition["edition_date"] == await store.first_day(), ask=not (await store.profile()).text))
+
+
+# --- Someone's first visit ---------------------------------------------------------------
+
+OFFERED = 8  # topics of the board
+
+
+async def offers(req: Request, back: str, title: str) -> str:
+    """A few topics of the board to follow with one press. "" without a board, or while there is nothing on it."""
+    if not HAS_BOARD.get():
+        return ""
+    return render_offers(await board_of(req).to_start_with(req.scope["account"], OFFERED), dict(FOLLOWED.get()), back, title)
+
+
+@app.get("/start", dependencies=[Depends(require_reader)])
+async def start(req: Request):
+    return await show_start(req)
+
+
+async def show_start(req: Request, sentence: str = "", problem: str = "", status: int = 200) -> HTMLResponse:
+    return page(render_start(await reader_store(req).topics(), await offers(req, "/start", "Or start reading now"), sentence, problem), status)
 
 
 # --- Liking and saving posts, editing topics ------------------------------------------
@@ -1178,10 +1204,21 @@ async def draft_new_topic(req: Request):
     sentence = " ".join((await read_form(req)).get("sentence", "").split())
     if not MIN_SENTENCE <= len(sentence) <= MAX_SENTENCE:
         return page(render_new_topic(topics, sentence, f"Write between {MIN_SENTENCE} and {MAX_SENTENCE} characters."), 422)
+    values, feeds, problem = await draft_from(req, store, sentence)
+    if problem:
+        return page(render_topic_form(topics, values, note=problem))
+    note = "This is a draft from your sentence. Change anything, then add it."
+    if not feeds:
+        note += " No feeds turned up that fit, so it would read only Bluesky: add any you know, or check Suggested after the first editions."
+    return page(render_topic_form(topics, values, note=note, found=feeds))
+
+
+async def draft_from(req: Request, store: EditionStore, sentence: str) -> tuple[dict[str, str], list[dict], str]:
+    """What to put in the topic form for a sentence, and the feeds that were found for it. If the model can't draft, just the sentence and a note for above the form."""
     started = time.monotonic()
     try:
         if not await take(store.db, store.account, "drafts"):
-            return page(render_topic_form(topics, {"intention": sentence}, note=f"{UsedUp('drafts')} Your sentence is below, so you can fill in the rest yourself."))
+            return {"intention": sentence}, [], f"{UsedUp('drafts')} Your sentence is below, so you can fill in the rest yourself."
         llm = page_llm(req)
         values, leads = await draft_topic(sentence, llm)
     except NoAnswer as exc:
@@ -1190,7 +1227,7 @@ async def draft_new_topic(req: Request):
         note = "The model couldn’t draft this one now. Your sentence is below, so you can fill in the rest yourself, or go back and try again."
         if str(exc) == OUT_OF_TOKENS:
             note = f"{OUT_OF_MODEL} Your sentence is below, so you can fill in the rest yourself."
-        return page(render_topic_form(topics, values, note=note))
+        return values, [], note
 
     async def find() -> list[dict]:
         lists = {k: values[k].splitlines() for k in ("focus", "deprioritize")}
@@ -1212,10 +1249,22 @@ async def draft_new_topic(req: Request):
     except Exception as exc:  # the draft is still good without feeds. Only the kind of error, since it may quote the sentence
         print(f"finding feeds for a draft failed: {type(exc).__name__}")
     values["rss"] = "\n".join(f["feed_url"] for f in feeds)
-    note = "This is a draft from your sentence. Change anything, then add it."
-    if not feeds:
-        note += " No feeds turned up that fit, so it would read only Bluesky: add any you know, or check Suggested after the first editions."
-    return page(render_topic_form(topics, values, note=note, found=feeds))
+    return values, feeds, ""
+
+
+@app.post("/start", dependencies=[*CHANGES, ROOM])
+async def start_from_sentence(req: Request):
+    """Someone's answer to the one question becomes a topic at once, and its first edition is started. Only if something is missing does the form open."""
+    store = reader_store(req)
+    topics = await store.topics()
+    sentence = " ".join((await read_form(req)).get("sentence", "").split())
+    if not MIN_SENTENCE <= len(sentence) <= MAX_SENTENCE:
+        return await show_start(req, sentence, f"Write between {MIN_SENTENCE} and {MAX_SENTENCE} characters.", 422)
+    values, _, problem = await draft_from(req, store, sentence)
+    if problem:
+        return page(render_topic_form(topics, values, note=problem))
+    values["name"] = values["name"] or excerpt(sentence, 40)
+    return await add_from_form(req, store, values)
 
 
 @app.post("/topics/new/file", dependencies=[*CHANGES, ROOM])
@@ -1251,13 +1300,18 @@ async def topic_opml(req: Request, topic_id: str):
 
 @app.post("/topics", dependencies=[*CHANGES, ROOM])
 async def create_topic(req: Request):
-    store, form = reader_store(req), await read_form(req)
+    return await add_from_form(req, reader_store(req), await read_form(req))
+
+
+async def add_from_form(req: Request, store: EditionStore, form: dict[str, str]) -> Response:
+    """Add a topic and start its first edition, or show the form with what to fix."""
     for _ in range(5):  # again only when a form sent at the same moment took the ID
         topics = await store.topics()
         topic, problems = read_topic(form, {"id": await store.new_topic_id(form.get("name", ""))}, {t.name for t in topics})
         if topic is None:
             return page(render_topic_form(topics, form, None, problems), 422)
         if await store.add_topic(topic):
+            await try_build(req.scope["env"], store, topic.id)
             return go(f"/f/{topic.id}")
     raise HTTPException(status_code=409, detail="Too many topics are being added at once. Try again.")
 
@@ -1373,7 +1427,7 @@ async def show_board(req: Request, q: str = Query("", max_length=100), by: str =
     category = category if category in NAMES else ""
     posts, more = await board.browse(category, q, by, sort == "new", page_nr)
     waiting = await board.count_to_review() if account == OWNER else 0
-    return page(render_board(await own_topics(req), posts, await board.categories(), more, category=category, words=" ".join(q.split()), by=posts[0].by if by and posts else by, newest=sort == "new", page=page_nr, to_review=waiting))
+    return page(render_board(await own_topics(req), posts, await board.categories(), more, category=category, words=" ".join(q.split()), by=posts[0].by if by and posts else by, newest=sort == "new", page=page_nr, to_review=waiting, starters=account == OWNER))
 
 
 @app.get("/board/mine", dependencies=ON_BOARD)
@@ -1440,6 +1494,30 @@ async def decide_on_post(req: Request, change: str):
     return go("/board/review")
 
 
+@app.get("/board/starters", dependencies=BOARD_OWNER)
+async def starter_topics(req: Request):
+    """Where the owner looks over the app's own topics, and puts them on the board."""
+    return page(render_starters(await reader_store(req).topics(), STARTERS, await states(D1Database(req.scope["env"].DB))))
+
+
+@app.post("/board/starters/{change}", dependencies=[BOARD, Depends(require_own_form), Depends(require_owner)])
+async def change_starters(req: Request, change: str):
+    """Put one of them on the board or take it off, or with no topic named, put up all that aren't there as they are now."""
+    db, form = D1Database(req.scope["env"].DB), await read_form(req)
+    chosen = [s for s in STARTERS if form.get("topic", s.topic.id) == s.topic.id]
+    if change == "off" and "topic" in form:
+        for starter in chosen:
+            await take_down(db, starter)
+    elif change == "on":
+        house = EditionStore(db, HOUSE)
+        for starter in chosen:
+            if await put_up(db, starter) and await house.edition(starter.topic.id) is None:
+                await try_build(req.scope["env"], house, starter.topic.id)
+    else:
+        raise HTTPException(status_code=404)
+    return go("/board/starters")
+
+
 @app.get("/board/{post_id}", dependencies=[BOARD])
 async def posted_topic(req: Request, post_id: str):
     return await show_posted(req, post_id)
@@ -1499,6 +1577,9 @@ async def subscribe_to_topic(req: Request, post_id: str):
         if limit is not None and len(await board.subscriptions(store.account)) >= limit:
             await offer_plan(store)
             return page(render_no_room(topics, limit), 409)
+    back = (await read_form(req)).get("back", "")
+    if re.fullmatch(r"/start|/f/[a-z0-9-]+", back, re.ASCII):  # where a few of them are offered at once
+        return go(back)
     return go(f"/board/{post_id}") if re.fullmatch(r"[a-z0-9-]+", post_id, re.ASCII) else go("/board")
 
 
@@ -1676,6 +1757,16 @@ async def start_build(env, store: EditionStore, topic_id: str) -> bool:
     return True
 
 
+async def try_build(env, store: EditionStore, topic_id: str) -> None:
+    """Start the first edition of a topic that was just added. If that fails, its page has a button for it, and the daily run comes anyway."""
+    try:
+        await start_build(env, store, topic_id)
+    except UsedUp:
+        pass
+    except Exception as exc:
+        print(f"starting the first edition of {topic_id} failed: {exc!r}")
+
+
 @app.post("/topics/{topic_id}/build", dependencies=CHANGES)
 async def build_now(req: Request, topic_id: str):
     """Start a topic's edition for today instead of waiting for the daily run."""
@@ -1702,6 +1793,20 @@ async def change_profile(req: Request):
     profile, problems = read_profile(form)
     if profile is None:
         return page(render_profile(await store.topics(), form, problems), 422)
+    await store.save_profile(profile)
+    return go("/profile?saved")
+
+
+@app.post("/profile/start", dependencies=CHANGES)
+async def start_profile(req: Request):
+    """The one question under someone's first edition. It never replaces a profile, which another tab or an agent may have written meanwhile."""
+    store, form = reader_store(req), await read_form(req)
+    topics, now = await store.topics(), await store.profile()
+    profile, problems = read_profile({"knows": form.get("knows", "")})
+    if now.text:
+        return page(render_profile(topics, {**now.model_dump(), "knows": "\n".join(x for x in (now.knows, form.get("knows", "").strip()) if x)}, ["You already have a profile. What you just wrote is added below: check it, then save."]), 409)
+    if profile is None:
+        return page(render_profile(topics, {"knows": form.get("knows", "")}, problems), 422)
     await store.save_profile(profile)
     return go("/profile?saved")
 

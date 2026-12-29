@@ -46,7 +46,7 @@ def _card(post: Posted) -> str:
     return f'<article class="pick"><h3><a href="/board/{_e(post.id)}">{_e(post.topic.name)}</a></h3><p>{_e(excerpt(post.topic.intention, 220))}</p><p class="meta">{meta}</p></article>'
 
 
-def render_board(topics: list[FeedSpec] | None, posts: list[Posted], categories: list[str], more: bool, *, category: str = "", words: str = "", by: str = "", newest: bool = False, page: int = 1, to_review: int = 0) -> str:
+def render_board(topics: list[FeedSpec] | None, posts: list[Posted], categories: list[str], more: bool, *, category: str = "", words: str = "", by: str = "", newest: bool = False, page: int = 1, to_review: int = 0, starters: bool = False) -> str:
     def to(**change) -> str:
         asked = {"in": category, "q": words, "by": by, "sort": "new" if newest else "", **change}
         return "/board" + (f"?{_e(urlencode(there))}" if (there := {k: v for k, v in asked.items() if v}) else "")
@@ -57,6 +57,8 @@ def render_board(topics: list[FeedSpec] | None, posts: list[Posted], categories:
     body = [f"<h1>{_e(f'Posted by {by}') if by else 'Board'}</h1>", "" if by else f"<p>{INTRO}</p>"]
     if to_review:
         body.append(f'<p><b><a href="/board/review">{to_review} to review</a></b></p>')
+    if starters and not by:
+        body.append('<p><a href="/board/starters">Starter topics</a></p>')
     if topics is not None and not by:
         body.append('<p><a href="/board/mine">Your posts and subscriptions</a></p>')
     if by:

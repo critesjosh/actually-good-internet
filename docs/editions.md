@@ -25,8 +25,8 @@ Update this table when one of them changes.
 
 Use **Topics** on the site. Each topic has what you want from it, what to look
 for and avoid, RSS feeds, and Bluesky searches. Changes count from the next
-edition. A new topic waits for the next daily run unless you press **Build it
-now**. Emptying the feeds or the Bluesky searches switches that kind off, and
+edition. The first edition of a new topic is started when it is added,
+which counts as one of the day's builds. If it can't be started, **Build it now** is on its page, and the daily run comes anyway. Emptying the feeds or the Bluesky searches switches that kind off, and
 posts already fetched from an RSS feed you removed no longer enter new editions.
 
 **Add a topic** starts from a sentence, or from a [topic file or OPML](formats.md#topics-as-files). The model drafts a name, what to look
@@ -82,6 +82,19 @@ The owner's removed topics are kept. Those of other [accounts](#accounts) are de
 Topics are stored in the `topics` table. A new reader has none. Its setup page offers
 example sentences to draft a first topic from (`EXAMPLES` in `spike/worker/src/reader_core/setup.py`),
 meant for anyone. The topics in `feeds.py` are only for the local command below.
+
+### Someone's first visit
+
+Someone who signed up and has no topics yet lands on `/start`. It asks one question, "What do you wish you read more about?".
+The answer is drafted like any other sentence, but the topic is added at once, without the form, and its first edition is started.
+The form opens only if the model can't draft or something is missing. Where there is a [board](#the-public-board), the page also offers up to 8 of its
+topics to subscribe to with one press: one from each category in turn, the [starter topics](#starter-topics) first, and only topics that have an edition.
+They are offered again while the first edition is being built.
+
+Under the editions of that first day, a box asks what the reader does or already knows, if their [profile](#profile) is empty. The answer goes in
+"What you know well". Nothing else asks for it, and the next day the box is gone.
+
+The owner of a new copy starts at `/setup` instead.
 
 ## How an edition is built
 
@@ -327,6 +340,15 @@ Taking a topic down, or removing it, ends its page at once. Its subscribers can 
 switches that off, people had reported it, or the topic itself was deleted for good before that. They get the last version that was on the board. Deleting the account takes everything off, copies in others' accounts excepted.
 
 Agents can't post, subscribe or read the board.
+
+### Starter topics
+
+`reader_core/starters.py` holds the app's own topics, for a general audience. The owner looks them over at `/board/starters`, linked from the board, and puts them up there,
+one by one or all at once. None is on the board before that. They belong to an account of their own that nobody can sign in to (`HOUSE` in `limits.py`), so the owner's profile and likes
+have no part in them, and they aren't in the owner's menu. That account has the paid plan's limits, so the starter topics don't draw on
+what free accounts share, and they come on top of it and of `DAILY_TOKEN_BUDGET`: at most the paid plan's daily allowance, but far less in practice.
+
+After a topic in that file changes, the page offers to update the one on the board. Taking one off stops its editions too.
 
 ## Connect an agent
 

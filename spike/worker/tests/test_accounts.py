@@ -103,8 +103,9 @@ def forms(path: str, ids: dict[str, str]) -> tuple[str, dict[str, str]]:
 @pytest.mark.parametrize("path", CHANGES)
 async def test_no_form_changes_or_shows_what_someone_else_has(db, theirs, path):
     class Workflow:
-        async def create(self, **kw):
-            pytest.fail("started a build")
+        async def create(self, id, params):  # a topic that is added starts its own first edition
+            if theirs["topic"] in params:
+                pytest.fail("started a build")
 
     before = await everything(db)
     path, form = forms(path, theirs)
@@ -128,7 +129,7 @@ async def test_the_owner_can_do_all_that(db, theirs, monkeypatch):
 
 
 async def test_someone_new_starts_with_a_topic_and_never_sees_the_setup(db):
-    assert location(await get("/", SIGNED_IN)) == "/topics/new"
+    assert location(await get("/", SIGNED_IN)) == "/start"
     assert (await get("/setup", SIGNED_IN))[0] == (await post("/setup/check"))[0] == 404
 
 

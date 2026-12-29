@@ -296,6 +296,11 @@ button:disabled { opacity:.6; cursor:default; }
 .picks [aria-current] { font-weight:600; }
 .follow { align-items:center; font-size:1rem; margin-top:1rem; }
 .follow a { padding:.4rem 0; }
+.tip .fields label { margin-top:.35rem; }
+.tip .fields button { margin:1rem 0 .35rem; }
+.offers li { flex-wrap:nowrap; }
+.offers button, .offers li > a { white-space:nowrap; }
+.fields button + .hint { margin-top:.75rem; }
 .tip { margin:2rem 0; padding:.6rem 1rem; border:1px solid var(--line); border-radius:.5rem; }
 .copy { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-top:.6rem; }
 .copy code { font-size:.875rem; padding:.55rem .75rem; border:1px solid var(--soft); border-radius:.3rem; overflow-wrap:anywhere; -webkit-user-select:all; user-select:all; }
@@ -471,8 +476,8 @@ def _shell(title: str, feeds: list[FeedSpec], current: str | None, body: str, li
     )
 
 
-def render_edition(feeds: list[FeedSpec], feed: FeedSpec, edition: dict, older: str | None = None, newer: str | None = None, links: dict[str, str] | None = None, paused: bool = False, first: bool = False) -> str:
-    """``first`` is whether it came out on the day of the reader's first editions."""
+def render_edition(feeds: list[FeedSpec], feed: FeedSpec, edition: dict, older: str | None = None, newer: str | None = None, links: dict[str, str] | None = None, paused: bool = False, first: bool = False, ask: bool = False) -> str:
+    """``first`` is whether it came out on the day of the reader's first editions, and ``ask`` whether to ask then what they know, for their profile."""
     items = edition["items"]
     back = f"/f/{feed.id}/{edition['edition_date']}" if links is None else None
     by_ai = edition["ranker"] == "llm"
@@ -491,6 +496,8 @@ def render_edition(feeds: list[FeedSpec], feed: FeedSpec, edition: dict, older: 
         rest = "Some new posts couldn’t be ranked." if edition["notes"].get("ranking_problems") else "Nothing else was good enough to fill the rest."
         body.append(f'<p class="notes">An edition holds up to {feed.edition_size} posts. {rest}</p>')
     body.append(_source_notes(edition["notes"]))
+    if first and ask:
+        body.append(ABOUT_YOU)
     if first and HAS_LOGIN.get():
         body.append(YOUR_AI)
     if links is None:
@@ -501,6 +508,13 @@ def render_edition(feeds: list[FeedSpec], feed: FeedSpec, edition: dict, older: 
     return _shell(f"{feed.name}, {_day(edition['edition_date'])}", feeds, feed.id, "".join(body), links)
 
 
+# Only with the first editions, and only while the profile is empty: by then people see what an answer is for. Not answering is fine, and it isn't asked again.
+ABOUT_YOU = (
+    '<aside class="tip"><form class="fields" method="post" action="/profile/start"><label for="knows">Want these to fit you better?</label>'
+    '<p class="hint" id="knows-hint">Say what you do, or what you already know well, and you’ll get fewer introductions to it. For example: I’m a nurse, and I’ve cooked at home for ten years. '
+    'Or skip this. It’s sent, word for word, to the AI model through OpenRouter each time posts are ranked, so leave out anything you’d rather not share.</p>'
+    f'<textarea id="knows" name="knows" aria-describedby="knows-hint" rows=2 maxlength={MAX_PROFILE_CHARS} required></textarea><button class="main">Save</button></form></aside>'
+)
 # Only with the first editions: by then people know what the app is for, and it isn't in the way every day.
 YOUR_AI = (
     '<aside class="tip"><p><b>Already use an AI like Claude?</b> Connect it, and you can ask it what’s in your edition, or have it make your next topic.</p>'
@@ -517,12 +531,13 @@ def _paused_note() -> str:
     return f'<p><b>This topic is paused.</b> You have more topics than your plan has, so only the first ones get new editions. <a href="/topics">Remove another one</a>{more} to go on with it.</p>'
 
 
-def render_empty(feeds: list[FeedSpec], feed: FeedSpec, last_run: dict | None, building: bool = False, paused: bool = False) -> str:
+def render_empty(feeds: list[FeedSpec], feed: FeedSpec, last_run: dict | None, building: bool = False, paused: bool = False, meanwhile: str = "") -> str:
+    """``meanwhile`` is HTML with something to read while the edition is being built."""
     body = _topic_menu(feeds, None, feed)
     if paused and not building:
         return _shell(feed.name, feeds, feed.id, body + _paused_note())
     if building:
-        body += f'<p>The edition is being built. It usually takes a few minutes. <a href="/f/{_e(feed.id)}">Check again</a></p>'
+        body += f'<p>The edition is being built. It usually takes a few minutes. <a href="/f/{_e(feed.id)}">Check again</a></p>{meanwhile}'
         return _shell(feed.name, feeds, feed.id, body)
     if last_run:
         outcome = "stopped because something went wrong" if last_run["notes"].get("error") else "found nothing to show"

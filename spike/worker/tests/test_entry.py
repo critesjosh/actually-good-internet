@@ -174,7 +174,7 @@ async def test_workflow_reports_every_feed_when_all_sources_are_down(db, monkeyp
 # --- changes ---
 
 HOME = "https://reader.example"
-CHANGES = ["/like", "/unlike", "/not-for-me", "/not-for-me/undo", "/save", "/unsave", "/suggested/add", "/suggested/dismiss", "/suggested/restore", "/people/save", "/people/unsave", "/people/dismiss", "/people/restore", "/topics", "/topics/new/draft", "/topics/new/file", "/topics/philosophy", "/topics/philosophy/remove", "/topics/philosophy/restore", "/topics/philosophy/build", "/topics/philosophy/feed/on", "/topics/philosophy/feed/off", "/profile", "/setup/check",
+CHANGES = ["/like", "/unlike", "/not-for-me", "/not-for-me/undo", "/save", "/unsave", "/suggested/add", "/suggested/dismiss", "/suggested/restore", "/people/save", "/people/unsave", "/people/dismiss", "/people/restore", "/topics", "/topics/new/draft", "/topics/new/file", "/topics/philosophy", "/topics/philosophy/remove", "/topics/philosophy/restore", "/topics/philosophy/build", "/topics/philosophy/feed/on", "/topics/philosophy/feed/off", "/profile", "/profile/start", "/start", "/setup/check",
            "/topics/philosophy/feedback", "/topics/philosophy/changes/c/accept", "/topics/philosophy/changes/c/dismiss", "/topics/philosophy/changes/c/undo", "/agents/c/undo"]
 TOPIC = {"name": "Gardens", "intention": "Grow food at home", "rss": "https://g.example/feed"}
 
@@ -188,7 +188,7 @@ def location(response):
     return response[1][b"location"].decode()
 
 
-BOARD_FORMS = ["/topics/philosophy/post", "/topics/philosophy/post/off", "/board/name", "/board/p-1/subscribe", "/board/p-1/unsubscribe", "/board/p-1/report", "/board/review/approve", "/board/review/refuse", "/board/review/block"]  # test_board.py
+BOARD_FORMS = ["/topics/philosophy/post", "/topics/philosophy/post/off", "/board/name", "/board/p-1/subscribe", "/board/p-1/unsubscribe", "/board/p-1/report", "/board/review/approve", "/board/review/refuse", "/board/review/block", "/board/starters/on", "/board/starters/off"]  # test_board.py
 LOGIN_FORMS = ["/sign-in", "/sign-up", "/forgot", "/reset", "/sign-out", "/connect", "/account/disconnect", "/account/claim", "/account/sign-ups", "/account/delete"]  # test_login.py
 
 
@@ -196,6 +196,7 @@ def test_every_change_is_covered_below():
     routes = {r.path.replace("{topic_id}", "philosophy").replace("{change_id}", "c").replace("{post_id}", "p-1") for r in entry.app.routes if "POST" in getattr(r, "methods", ()) and not r.path.startswith("/spike/")} - {"/mcp", "/setup/sign-in", "/api/auth/{path:path}", "/stripe/webhook", "/plan/subscribe", "/plan/manage", "/plan/code", "/codes", "/codes/off", *LOGIN_FORMS}  # JSON, not a form, test_setup.py, test_billing.py and test_codes.py
     routes = routes - {"/people/{change}", "/topics/philosophy/feed/{change}"} | {f"/topics/philosophy/feed/{c}" for c in ("on", "off")} | {f"/people/{c}" for c in entry.PERSON_CHANGES}
     routes = routes - {"/board/review/{change}"} | {f"/board/review/{c}" for c in ("approve", "refuse", "block")}
+    routes = routes - {"/board/starters/{change}"} | {f"/board/starters/{c}" for c in ("on", "off")}
     assert routes == {*CHANGES, *BOARD_FORMS}
 
 

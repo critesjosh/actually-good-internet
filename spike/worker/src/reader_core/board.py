@@ -11,12 +11,13 @@ import json
 import re
 import unicodedata
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 
 from .board_check import NAMES, OTHER, check_topic
 from .feeds import FeedSpec
-from .limits import OWNER, room_to_subscribe
+from .limits import HOUSE, OWNER, room_to_subscribe
 from .openrouter import Llm, NoAnswer
 from .store import SHOWN_EDITIONS, Database, _ago, now_iso
 from .topic_file import looks_private, maybe_private
@@ -141,6 +142,17 @@ class Board:
         order = "b.posted_at DESC, b.id" if newest else "subscribers DESC, b.posted_at DESC, b.id"
         rows = await self.db.all(f"{_SELECT} WHERE {' AND '.join(where)} ORDER BY {order} LIMIT ? OFFSET ?", *params, PER_PAGE + 1, (page - 1) * PER_PAGE)
         return [_posted(r) for r in rows[:PER_PAGE]], len(rows) > PER_PAGE
+
+    async def to_start_with(self, account: str, limit: int) -> list[Posted]:
+        """Topics to show someone who has nothing to read yet: one of each category in turn, the app's own first, in the order they were put up, and then the most followed. Only ones with an edition."""
+        rows = await self.db.all(
+            f"{_SELECT} WHERE {_LIVE} AND t.account <> ? AND latest IS NOT NULL ORDER BY t.account = ? DESC, CASE WHEN t.account = ? THEN -t.rowid ELSE subscribers END DESC, b.posted_at DESC, b.id LIMIT 100", account, HOUSE, HOUSE)
+        seen: Counter[str] = Counter()
+        turns = []
+        for post in map(_posted, rows):
+            turns.append((seen[post.category], post))
+            seen[post.category] += 1
+        return [post for _, post in sorted(turns, key=lambda t: t[0])[:limit]]
 
     async def categories(self) -> list[str]:
         """Those with something in them, in the order of NAMES."""

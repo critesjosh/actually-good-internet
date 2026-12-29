@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from .store import Database
 
 OWNER = "owner"  # the account from before there was more than one
+HOUSE = "starters"  # the app's own account, for the starter topics on the board (starters.py). Nobody signs in to it
 FREE_TOPICS, PAID_TOPICS = 3, 50
 FREE_SUBSCRIPTIONS, PAID_SUBSCRIPTIONS = 10, 50  # to topics on the public board (board.py). They cost nothing to serve
 PAID_PRICES = {"month": 4, "year": 40}  # US dollars. Stripe has them too: change both
