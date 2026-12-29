@@ -23,7 +23,7 @@ tables: its row in `editions`, with `notes` read from JSON text, and its rows fr
 `edition_items` as `items`, by rank. The pages show an edition together with its posts.
 
 Every field is in [`formats.schema.json`](formats.schema.json), which is
-generated from `spike/worker/src/reader_core/formats.py`. A test fails when the code
+generated from `app/src/reader_core/formats.py`. A test fails when the code
 and that file differ, so a format can't change by accident.
 
 ## Rules
@@ -56,7 +56,7 @@ database only use that description.
 
 To add a type:
 
-1. Write a file like `spike/worker/src/reader_core/rss.py`, with an adapter that returns
+1. Write a file like `app/src/reader_core/rss.py`, with an adapter that returns
    posts and a `SourceType` that describes it. `source_type.py` explains each part.
 2. Add it to the list in `sources.py`.
 
@@ -89,7 +89,7 @@ would break: a field removed, renamed or given another meaning. The same change
 has to say what happens to data already stored.
 
 A topic is saved as one piece of JSON, so it carries its own `version`. The
-others are stored in columns, and a migration in `spike/worker/migrations/`
+others are stored in columns, and a migration in `app/migrations/`
 changes them all at once.
 
 Topics from version 1, which had a separate list for each source type, are turned into
@@ -100,6 +100,6 @@ going back to one, turn those topics back into version 1 or restore the database
 Then write the new shape down:
 
 ```sh
-cd spike/worker/src
-uv run python -m reader_core.formats > ../../../docs/formats.schema.json
+cd app/src
+uv run python -m reader_core.formats > ../../docs/formats.schema.json
 ```

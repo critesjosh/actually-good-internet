@@ -1,7 +1,7 @@
 """Topics, the profile, posts, judgments, editions, saves, likes, posts that weren't for the reader, and suggested feeds and people in SQLite (D1 in the Worker, sqlite3 locally).
 
 Rows are written in bulk through json_each, so one source costs one statement
-instead of one per post. Schema: spike/worker/migrations/.
+instead of one per post. Schema: app/migrations/.
 """
 
 from __future__ import annotations

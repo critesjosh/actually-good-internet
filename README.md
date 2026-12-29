@@ -16,10 +16,10 @@ for $4 a month or $40 a year. Anyone can sign up. [What is switched on](docs/edi
 
 ## The code
 
-- [`spike/worker/`](spike/worker/): the whole app, a Cloudflare Python Worker. To run your own, follow its [setup guide](spike/worker/README.md)
-- [`spike/login/`](spike/login/): the login, a small Worker of its own. Your own copy doesn't need it
+- [`app/`](app/): the whole app, a Cloudflare Python Worker. To run your own, follow its [setup guide](app/README.md)
+- [`login/`](login/): the login, a small Worker of its own. Your own copy doesn't need it
 - [`fixtures/eval/`](fixtures/eval/): a small test set for the ranking
 
 ## License
 
-[MIT](LICENSE). The fonts have [licenses of their own](spike/worker/licenses/).
+[MIT](LICENSE). The fonts have [licenses of their own](app/licenses/).

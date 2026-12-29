@@ -1,4 +1,4 @@
-"""Talks to the login, a Worker of its own (spike/login) that only this one can reach.
+"""Talks to the login, a Worker of its own (in login/) that only this one can reach.
 
 It keeps people, passwords and the agents they connected. Here it is asked who is behind a request,
 and is handed what the sign-in pages collect. It has nothing to do with topics or editions.

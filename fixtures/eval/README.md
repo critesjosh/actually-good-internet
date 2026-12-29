@@ -28,9 +28,9 @@ labeled by hand.
 ## Run
 
 ```sh
-cd spike/worker/src
-uv run python -m reader_core.eval ../../../fixtures/eval            # keyword baseline
-OPENROUTER_API_KEY=... uv run python -m reader_core.eval ../../../fixtures/eval --llm
+cd app/src
+uv run python -m reader_core.eval ../../fixtures/eval            # keyword baseline
+OPENROUTER_API_KEY=... uv run python -m reader_core.eval ../../fixtures/eval --llm
 ```
 
 Reports nDCG@10 and precision@5 per intention, the share of adversarial and

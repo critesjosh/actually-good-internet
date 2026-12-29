@@ -20,7 +20,7 @@ Everything below happens in a browser. This folder is the whole app.
 
 ## 1. Deploy
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/critesjosh/actually-good-internet/tree/main/spike/worker)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/critesjosh/actually-good-internet/tree/main/app)
 
 Cloudflare copies the code to your GitHub or
 GitLab account, creates the database and asks for your OpenRouter key. You can add the optional keys

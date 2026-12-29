@@ -14,14 +14,14 @@ from reader_core.formats import FORMATS, Edition, EditionItem, Score, TopicChang
 
 from .test_edition import World, feed, post, run, store  # noqa: F401  (store is a fixture)
 
-WRITTEN_DOWN = Path(__file__).parents[3] / "docs" / "formats.schema.json"
+WRITTEN_DOWN = Path(__file__).parents[2] / "docs" / "formats.schema.json"
 
 
 @pytest.mark.skipif(not WRITTEN_DOWN.exists(), reason="only in the original repository")
 def test_the_written_down_formats_match_the_code():
     assert json.loads(WRITTEN_DOWN.read_text(encoding="utf-8")) == schemas(), (
         "A shared format changed. If something that reads the old shape would break, raise its version in FORMATS. "
-        "Then, in src: uv run python -m reader_core.formats > ../../../docs/formats.schema.json")
+        "Then, in src: uv run python -m reader_core.formats > ../../docs/formats.schema.json")
 
 
 def test_the_profile_is_not_part_of_the_topic_format():

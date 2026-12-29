@@ -80,7 +80,7 @@ Removing a topic stops its editions and hides it. It can be brought back from th
 The owner's removed topics are kept. Those of other [accounts](#accounts) are deleted for good after 30 days, or sooner once there are more than 20.
 
 Topics are stored in the `topics` table. A new reader has none. Its setup page offers
-example sentences to draft a first topic from (`EXAMPLES` in `spike/worker/src/reader_core/setup.py`),
+example sentences to draft a first topic from (`EXAMPLES` in `app/src/reader_core/setup.py`),
 meant for anyone. The topics in `feeds.py` are only for the local command below.
 
 ### Someone's first visit
@@ -365,7 +365,7 @@ An agent that speaks [MCP](https://modelcontextprotocol.io/), such as Claude, ca
 - **Build** today's edition of a topic that doesn't have one yet.
 
 Removing a topic, turning on its public RSS feed, marking a feed as a favorite and deciding on changes proposed from your
-feedback stay on the site. The tools are in `spike/worker/src/reader_core/agent_tools.py`, and `mcp.py` next to it holds the protocol.
+feedback stay on the site. The tools are in `app/src/reader_core/agent_tools.py`, and `mcp.py` next to it holds the protocol.
 
 Everything under Change and Build is listed on **Changes by agents**, linked from Topics and Profile, with an Undo button.
 Undo leaves alone what you changed since, or says what is in the way. A created topic goes to Removed, from where you
@@ -435,8 +435,6 @@ Access sign-in has expired, the browser blocks a form's redirect to the login pa
 says so: sign in from the link it shows, then press the button again. What you typed stays.
 Firefox doesn't block it and goes to the login page, so there what you typed can be lost.
 
-Signing in does not open the `/spike/*` routes, which still need the admin token.
-
 ### The public pages
 
 `/about` says what the app is and `/privacy` is its privacy policy. Google asks for both before its sign-in can be used by
@@ -491,7 +489,7 @@ them from posts that were there already, and the edition's notes say so.
 **The daily run** builds the owner's topics itself, and starts a run of its own for each other account, 20 a minute. So one
 account's slow feeds or failures don't hold up another's. Each account gets one such run a day, even if the daily run is started twice.
 
-**What is cleared up**, once a day (`reader_core/upkeep.py`, and `tidy` in `spike/login/src/auth.js`): posts that no feed or search
+**What is cleared up**, once a day (`reader_core/upkeep.py`, and `tidy` in `login/src/auth.js`): posts that no feed or search
 has given for 60 days and that nobody was shown, saved or liked, removed topics (above), sign-ups whose link nobody opened for 7 days, agents that registered
 over 7 days ago and that nobody has said yes to, and sign-ins and tokens that have run out. Posts scored for one of the owner's topics stay.
 
@@ -543,7 +541,7 @@ To switch it on for another site, first with Stripe's test mode (a sandbox), the
 7. Set the secrets, then [deploy](#deploy):
 
    ```sh
-   cd spike/worker
+   cd app
    npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.agenticpossible.jsonc
    npx wrangler secret put STRIPE_WEBHOOK_SECRET --config wrangler.agenticpossible.jsonc   # of the address in step 6
    ```
@@ -569,7 +567,7 @@ People sign up with an email address and a password, or continue with Google or 
 the reader's Worker, which `agi.agenticpossible.com` has had since December 28, 2026. Without the binding, nothing here applies and Cloudflare Access decides
 who gets in.
 
-[Better Auth](https://better-auth.com) does the work, in a small Worker of its own (`spike/login`), because it is
+[Better Auth](https://better-auth.com) does the work, in a small Worker of its own (`login/`), because it is
 JavaScript. That Worker has no address: only the reader can call it. Its tables, `login_*`, are in the reader's
 database, with migrations of their own. The pages are the reader's (`login_pages.py`), and `login.py` does the talking.
 
@@ -578,7 +576,7 @@ database, with migrations of their own. The pages are the reader's (`login_pages
 - **Signing up never says that an address has an account.** Its owner gets an email instead.
 - **A new password** signs out every browser, disconnects every agent, unlinks Google and GitHub and ends the links in other emails. Google and GitHub link themselves again at the next sign-in, if the address is the same.
 - **A sign-in lasts** 30 days from the last visit.
-- **Tries are limited per internet address**, for signing in, signing up and asking for a new password. So are the emails that one person gets, and all login emails in a day. The usual numbers are in `spike/login/src/auth.js`, and `LIMITS` sets others.
+- **Tries are limited per internet address**, for signing in, signing up and asking for a new password. So are the emails that one person gets, and all login emails in a day. The usual numbers are in `login/src/auth.js`, and `LIMITS` sets others.
 - **Wrong passwords are limited per account too**, wherever they come from. A right one doesn't count. After that, a browser that has been in the account before still has tries of its own, by a cookie. Any other has to wait, use Google or GitHub, or choose a new password: the link in the email counts as having been in.
 - **A check for bots** ([Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)) is on the two forms that send emails, signing up and asking for a new password, once it has its keys. Without them there is none. If Turnstile can't be reached, those forms don't work, and signing in still does. First sign-ins with Google and GitHub are left to their own checks.
 - **The owner can close signing up** under **Settings > Account**, from any device and at once. That stops every way to get a new account, also a first sign-in with Google or GitHub. Whoever has an account can still sign in and choose a new password.
@@ -606,20 +604,20 @@ While both are on, agents can't connect: Access and the login each want their ow
 2. **GitHub.** Under [Developer settings > OAuth Apps](https://github.com/settings/developers), make an app
    with the callback address `https://agi.agenticpossible.com/api/auth/callback/github`.
 3. **Email.** In Cloudflare, open **Compute > Email Service > Email Sending**, select **Onboard Domain** and add `mail.agenticpossible.com`,
-   which `MAIL_FROM` in `spike/login/wrangler.agenticpossible.jsonc` sends from. A subdomain, because Cloudflare may add a strict DMARC rule for the name you give, and that could affect other email from the main domain.
+   which `MAIL_FROM` in `login/wrangler.agenticpossible.jsonc` sends from. A subdomain, because Cloudflare may add a strict DMARC rule for the name you give, and that could affect other email from the main domain.
 4. **The check for bots.** In Cloudflare, open **Turnstile**, select **Add widget**, add the hostname `agi.agenticpossible.com` and choose the mode **Managed**.
    Put the site key, which is public, under `vars` in the same file. The secret key goes in with the next step. An answer to the check counts only if it was given on the host in `BASE_URL`.
 5. **The login's Worker.** Wrangler asks for each secret, and none of them belongs in a file that is committed. Leave out a provider and its button isn't shown.
 
    ```sh
-   cd spike/login
+   cd login
    npm ci
    npm run deploy:agenticpossible   # its tables, then the Worker
    openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET --config wrangler.agenticpossible.jsonc
    npx wrangler secret put GOOGLE_CLIENT_ID --config wrangler.agenticpossible.jsonc   # and GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, TURNSTILE_SECRET_KEY
    ```
 
-6. **The reader.** Add this to `spike/worker/wrangler.agenticpossible.jsonc`, then [deploy](#deploy) it:
+6. **The reader.** Add this to `app/wrangler.agenticpossible.jsonc`, then [deploy](#deploy) it:
 
    ```jsonc
    "services": [{ "binding": "LOGIN", "service": "reader-login" }],
@@ -627,19 +625,19 @@ While both are on, agents can't connect: Access and the login each want their ow
 
 7. **Your account.** Sign up on the site, choose a password by the link in the email, sign in, then press **They're mine** under **Settings > Account**.
 
-To switch it off again, take the binding out, deploy, and let Access decide again with `npx wrangler d1 execute DB --remote --config wrangler.agenticpossible.jsonc --command "DELETE FROM owner_login"` in `spike/worker`. Do that only while Access is in front and lets in nobody but you, because
+To switch it off again, take the binding out, deploy, and let Access decide again with `npx wrangler d1 execute DB --remote --config wrangler.agenticpossible.jsonc --command "DELETE FROM owner_login"` in `app/`. Do that only while Access is in front and lets in nobody but you, because
 everyone it lets in then has the owner's account. What others added stays in the database and goes on being built.
 
 Changing `AUTH_SECRET` signs everyone out, and agents have to connect again. The keys that sign their tokens are encrypted with it, so clear those and what agents were given:
 
 ```sh
-cd spike/login && npx wrangler d1 execute DB --remote --config wrangler.agenticpossible.jsonc --command "DELETE FROM login_jwks; DELETE FROM login_oauth_refresh_token; DELETE FROM login_oauth_consent"
+cd login && npx wrangler d1 execute DB --remote --config wrangler.agenticpossible.jsonc --command "DELETE FROM login_jwks; DELETE FROM login_oauth_refresh_token; DELETE FROM login_oauth_consent"
 ```
 
 ### Work on it
 
-`spike/worker/tests/test_login.py` runs the real login, with Google and GitHub played by `spike/login/test/serve.js`. It needs
-`npm ci` in `spike/login`, and is skipped without. After an update of Better Auth, it says if the tables have to change: `npm run -s schema` prints what they should be.
+`app/tests/test_login.py` runs the real login, with Google and GitHub played by `login/test/serve.js`. It needs
+`npm ci` in `login/`, and is skipped without. After an update of Better Auth, it says if the tables have to change: `npm run -s schema` prints what they should be.
 
 ## Install it as an app
 
@@ -663,7 +661,7 @@ on serving `/mcp`, because agents lose their token in a redirect, `/feeds/*`, be
    and make the same paths public for it as for the old one. An agent that has connected can use its token at both.
 2. **The hostname.** Add it to the Worker in the dashboard (**Settings > Domains & Routes > Add > Custom Domain**), which refuses a name that has a DNS record already.
    A deploy outside a terminal, such as by an agent, replaces that record without asking. Wait until the new address opens, and check in a private window that it asks for a sign-in.
-3. **The code.** Put the new hostname in `SITE_HOST` and first in `routes`, keep the old one in `routes`, and change `BASE_URL` in `spike/login/wrangler.agenticpossible.jsonc`. Then [deploy](#deploy).
+3. **The code.** Put the new hostname in `SITE_HOST` and first in `routes`, keep the old one in `routes`, and change `BASE_URL` in `login/wrangler.agenticpossible.jsonc`. Then [deploy](#deploy).
    To go back, undo these three changes and deploy: browsers don't remember the redirect.
 
 With a [login](#login) of the reader's own, also deploy its Worker, and change the address at Google, GitHub and wherever else it is registered. The same goes for moving back.
@@ -673,10 +671,10 @@ An installed app stays at the old address. Remove it and install it from the new
 
 ## Try it without deploying
 
-With `spike/worker/.dev.vars` filled in:
+With `app/.dev.vars` filled in:
 
 ```sh
-cd spike/worker/src
+cd app/src
 uv run python -m reader_core.edition_cli --out /tmp/reader
 ```
 
@@ -686,13 +684,13 @@ This fetches and ranks for real, then writes one HTML page per feed. Add
 ## Deploy
 
 This is for `agi.agenticpossible.com`, whose settings are in `wrangler.agenticpossible.jsonc`. That file isn't in the public repository. Anyone else
-follows the [setup guide](../spike/worker/README.md), which uses `wrangler.jsonc`. The settings the two share
+follows the [setup guide](../app/README.md), which uses `wrangler.jsonc`. The settings the two share
 have to be changed in both, and a test checks that they are.
 
 `ACCESS_AUD` is set under `vars`. Change it there if the Access application is ever recreated.
 
 ```sh
-cd spike/worker
+cd app
 npm install
 npx wrangler d1 migrations apply DB --remote --config wrangler.agenticpossible.jsonc   # new tables; run before the deploy
 uv run pywrangler deploy --config wrangler.agenticpossible.jsonc
@@ -701,7 +699,7 @@ npx wrangler workflows trigger edition-spike '{}'        # first editions, inste
 
 Without `--config`, a deploy uses `wrangler.jsonc`, which names a different Worker and no real database, so it can't replace the site.
 
-If something changed in `spike/login`, deploy that Worker first: `npm run deploy:agenticpossible` there applies its own migrations too.
+If something changed in `login/`, deploy that Worker first: `npm run deploy:agenticpossible` there applies its own migrations too.
 
 Then sign in at the hostname and check that the page loads. A private window should get the home page, or the Access login if Access
 asks for a sign-in. Don't deploy or roll back to a version without the `LOGIN` binding: the owner's account belongs to a login, so nobody could get in.
@@ -709,5 +707,5 @@ asks for a sign-in. Don't deploy or roll back to a version without the `LOGIN` b
 ## Tests
 
 ```sh
-cd spike/worker && uv run pytest -q    # the Workers runtime is faked
+cd app && uv run pytest -q    # the Workers runtime is faked
 ```

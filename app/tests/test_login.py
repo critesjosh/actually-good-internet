@@ -1,4 +1,4 @@
-"""Signing up, signing in and connecting agents, against the real login (spike/login) on a database of its own.
+"""Signing up, signing in and connecting agents, against the real login (in login/) on a database of its own.
 
 Needs `npm ci` there first. A copy of the reader doesn't have it, and skips these.
 """
@@ -35,7 +35,7 @@ PASSWORD = "correct horse battery"
 VERIFIER = "v" * 50
 CALLBACK = "https://agent.example/callback"
 
-needs_login = pytest.mark.skipif(not (LOGIN / "node_modules").exists(), reason="the login isn't installed: run npm ci in spike/login")
+needs_login = pytest.mark.skipif(not (LOGIN / "node_modules").exists(), reason="the login isn't installed: run npm ci in login/")
 
 
 @pytest.fixture(scope="module")

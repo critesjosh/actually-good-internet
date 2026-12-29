@@ -95,7 +95,7 @@ YOUR_AI = """
 
 OPEN_CODE = f"""
 <h2>The code is open</h2>
-<p><a href="{SOURCE_URL}">Read it on GitHub</a>, or <a href="{SOURCE_URL}/tree/main/spike/worker#readme">run your own copy</a> on Cloudflare.</p>
+<p><a href="{SOURCE_URL}">Read it on GitHub</a>, or <a href="{SOURCE_URL}/tree/main/app#readme">run your own copy</a> on Cloudflare.</p>
 """
 
 

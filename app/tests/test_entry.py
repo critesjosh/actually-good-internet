@@ -96,10 +96,6 @@ async def test_pages_are_tied_to_one_access_application(db):
     assert (await get("/", SIGNED_IN, ACCESS_AUD="app-1"))[0] == 200
 
 
-async def test_access_sign_in_does_not_open_the_admin_routes(db):
-    assert (await get("/spike/rss", SIGNED_IN, SPIKE_ADMIN_TOKEN="t"))[0] == 401
-
-
 async def test_a_header_cannot_fake_the_sign_in(db):
     transport = httpx.ASGITransport(app=lambda s, r, send: entry.app_with_access({**s, "env": types.SimpleNamespace(DB=None)}, r, send))
     async with httpx.AsyncClient(transport=transport, base_url="https://x.example") as client:
@@ -193,7 +189,7 @@ LOGIN_FORMS = ["/sign-in", "/sign-up", "/forgot", "/reset", "/sign-out", "/conne
 
 
 def test_every_change_is_covered_below():
-    routes = {r.path.replace("{topic_id}", "philosophy").replace("{change_id}", "c").replace("{post_id}", "p-1") for r in entry.app.routes if "POST" in getattr(r, "methods", ()) and not r.path.startswith("/spike/")} - {"/mcp", "/setup/sign-in", "/api/auth/{path:path}", "/stripe/webhook", "/plan/subscribe", "/plan/manage", "/plan/code", "/codes", "/codes/off", *LOGIN_FORMS}  # JSON, not a form, test_setup.py, test_billing.py and test_codes.py
+    routes = {r.path.replace("{topic_id}", "philosophy").replace("{change_id}", "c").replace("{post_id}", "p-1") for r in entry.app.routes if "POST" in getattr(r, "methods", ())} - {"/mcp", "/setup/sign-in", "/api/auth/{path:path}", "/stripe/webhook", "/plan/subscribe", "/plan/manage", "/plan/code", "/codes", "/codes/off", *LOGIN_FORMS}  # JSON, not a form, test_setup.py, test_billing.py and test_codes.py
     routes = routes - {"/people/{change}", "/topics/philosophy/feed/{change}"} | {f"/topics/philosophy/feed/{c}" for c in ("on", "off")} | {f"/people/{c}" for c in entry.PERSON_CHANGES}
     routes = routes - {"/board/review/{change}"} | {f"/board/review/{c}" for c in ("approve", "refuse", "block")}
     routes = routes - {"/board/starters/{change}"} | {f"/board/starters/{c}" for c in ("on", "off")}

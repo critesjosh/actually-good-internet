@@ -5,16 +5,7 @@
 * Pages to read editions, like and save posts, review suggested feeds and people, and edit topics and the profile, only after a sign-in: the reader's own, or else Cloudflare Access
 * a cron trigger that starts a Workflow, which builds the editions (EditionWorkflow)
 
-It also still carries the Milestone 0 platform checks:
-
-* FastAPI served through the Workers ASGI adapter (GET /health, /spike/*)
-* feedparser + pydantic inside Pyodide (GET /spike/rss?url=...)
-* D1 with an FTS5 index for candidate items (POST /spike/d1)
-
-Access: every /spike/* route requires ``Authorization: Bearer $SPIKE_ADMIN_TOKEN``
-and fails closed when that secret is unset. This is defence in depth; the
-deployment itself must sit behind Cloudflare Access.
-The pages also refuse any request that isn't signed in, and changes that
+The pages refuse any request that isn't signed in, and changes that
 don't come from the site's own forms.
 """
 
@@ -34,7 +25,7 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field
 from workers import WorkerEntrypoint, WorkflowEntrypoint, asgi
 
 from reader_core.agent_log import AgentLog, CantChange, clear_old
@@ -54,14 +45,12 @@ from reader_core.limits import HOUSE, OUT_OF_TOKENS, PAID_PRICES, PAID_TOPICS, A
 from reader_core.login import API, PUBLIC, Answer, Login, LoginDown, Person
 from reader_core.login_pages import BOT_CHECK_FIELD, BOT_CHECK_HEADERS, PROVIDERS, problem_of, render_account, render_check_mail, render_connect, render_delete_account, render_deleted, render_down, render_forgot, render_forgot_sent, render_go_on, render_moved, render_reset, render_sign_in, render_sign_up, render_sign_up_closed, render_signed_out
 from reader_core.mcp import answer
-from reader_core.models import Item, RetrievalRequest
 from reader_core.networks import channels, communities, hashtags
 from reader_core.openrouter import Llm, NoAnswer
 from reader_core.page import DECIDE_HEADERS, FOLLOWED, FONTS, HAS_BOARD, HAS_LOGIN, HAS_PLAN, HAS_POLICY, HEADERS, _day, render_agent_changes, render_changes, render_edition, render_empty, render_message, render_new_topic, render_people, render_profile, render_saved, render_suggestions, render_topic_form, render_topics
 from reader_core.plan_page import render_codes, render_full, render_plan, render_to_stripe
 from reader_core.profile import read_profile
 from reader_core.public_pages import render_about, render_privacy
-from reader_core.rss import RssAdapter
 from reader_core.setup import EXAMPLES, check_keys
 from reader_core.setup_page import render_claim, render_no_tables, render_setup, render_turn_on_access
 from reader_core.start_page import render_offers, render_start, render_starters
@@ -78,19 +67,6 @@ from reader_core.web_search import TavilySearchAdapter
 from reader_core.your_ai_page import COPY_HEADERS, PATH as YOUR_AI, render_your_ai
 from workers_fetch import WorkersFetcher
 
-SCHEMA = [
-    """CREATE TABLE IF NOT EXISTS items (
-        id TEXT PRIMARY KEY, provider TEXT NOT NULL, url TEXT NOT NULL,
-        title TEXT, content TEXT, published_at TEXT, fetched_at TEXT NOT NULL)""",
-    "CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(title, content, content='items', content_rowid='rowid')",
-    """CREATE TABLE IF NOT EXISTS runs (
-        id TEXT PRIMARY KEY, started_at TEXT, finished_at TEXT, state TEXT,
-        requests INTEGER, prompt_tokens INTEGER, completion_tokens INTEGER, cost_usd REAL, notes TEXT)""",
-    # Shared daily LLM allowance, so manual and scheduled runs together honor DAILY_TOKEN_BUDGET.
-    "CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, tokens INTEGER NOT NULL DEFAULT 0)",
-]
-
-CONTENT_CHARS = 2000
 LLM_TIMEOUT_S = 120.0
 PAGE_LLM_TIMEOUT_S = 45.0  # someone is waiting for the page
 SUGGEST_TIMEOUT_S = 10.0  # for a page or feed that is only a lead
@@ -120,24 +96,6 @@ class D1Database:
 
     async def batch(self, statements: list[tuple]) -> None:
         await self.db.batch([self.db.prepare(sql).bind(*params) for sql, *params in statements])
-
-
-async def ensure_schema(db):
-    for sql in SCHEMA:
-        await db.prepare(sql).run()
-
-
-async def store_items(db, items: list[Item]):
-    now = datetime.now(timezone.utc).isoformat()
-    for it in items:
-        await db.prepare(
-            "INSERT OR IGNORE INTO items (id, provider, url, title, content, published_at, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(
-            it.external_id, it.provider, str(it.canonical_url), it.title or "", (it.content or "")[:CONTENT_CHARS],
-            it.published_at.isoformat() if it.published_at else None, now,
-        ).run()
-    # Rebuild the external-content FTS index (fine at spike scale).
-    await db.prepare("INSERT INTO items_fts(items_fts) VALUES('rebuild')").run()
 
 
 class D1TokenBudget:
@@ -185,24 +143,6 @@ def open_llm(env, account: str, timeout: float = LLM_TIMEOUT_S) -> Llm | None:
 app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None)  # those pages would be open to everyone
 
 
-def require_admin(req: Request):
-    """Fail closed: no token configured means no access to spike routes.
-
-    Requires the ``Bearer`` scheme and compares bytes, so odd header values
-    get a 401 rather than an exception.
-    """
-    expected = getattr(req.scope["env"], "SPIKE_ADMIN_TOKEN", None)
-    scheme, _, token = req.headers.get("authorization", "").strip().partition(" ")
-    ok = (
-        bool(expected)
-        and scheme.lower() == "bearer"
-        and bool(token.strip())
-        and hmac.compare_digest(str(expected).encode("utf-8"), token.strip().encode("utf-8", "surrogateescape"))
-    )
-    if not ok:
-        raise HTTPException(status_code=401, detail="unauthorized")
-
-
 class EditionRequest(BaseModel):
     """What one Workflow run builds. With neither ``feeds`` nor ``account``, it is the daily run: that builds the owner's
     topics, starts a run for each other account, and clears up."""
@@ -216,40 +156,6 @@ class EditionRequest(BaseModel):
 @app.get("/health")
 async def health():
     return {"ok": True}
-
-
-@app.get("/spike/rss", dependencies=[Depends(require_admin)])
-async def spike_rss(url: HttpUrl):
-    """Fetch and parse one feed inside the Worker. Proves fetch + feedparser on Pyodide."""
-    result = await RssAdapter(WorkersFetcher()).retrieve(RetrievalRequest(source=str(url), max_results=10))
-    return {
-        "items": [{"title": i.title, "url": str(i.canonical_url), "published": i.published_at} for i in result.items],
-        "people": [p.model_dump(mode="json") for p in result.people],
-        "errors": [e.model_dump() for e in result.errors],
-    }
-
-
-@app.post("/spike/d1", dependencies=[Depends(require_admin)])
-async def spike_d1(req: Request):
-    """Create schema, insert two rows, run an FTS5 MATCH. Proves D1 + FTS5."""
-    env = req.scope["env"]
-    await ensure_schema(env.DB)
-    await store_items(env.DB, [
-        Item(provider="rss", external_id="spike-1", canonical_url="https://example.org/a", title="Agent evals in production", content="observability and retries"),
-        Item(provider="rss", external_id="spike-2", canonical_url="https://example.org/b", title="Spinoza reading notes", content="ethics part one"),
-    ])
-    hits = await d1_all(env.DB, "SELECT i.id, i.title FROM items_fts f JOIN items i ON i.rowid = f.rowid WHERE items_fts MATCH ? ORDER BY rank", "evals OR observability")
-    return {"fts_hits": hits}
-
-
-@app.post("/spike/edition", dependencies=[Depends(require_admin)])
-async def spike_edition(body: EditionRequest, req: Request):
-    """Start today's editions now instead of waiting for the daily run."""
-    known = {topic_id for _, topic_id in await deployment(req).topics()}
-    if unknown := [f for f in body.feeds or [] if f not in known]:
-        raise HTTPException(status_code=422, detail=f"unknown feeds: {', '.join(unknown)}")
-    instance = await req.scope["env"].EDITION_WORKFLOW.create(params=json.dumps({"feeds": body.feeds}))
-    return {"workflow_instance": instance.id}
 
 
 # --- Pages for everyone -------------------------------------------------------

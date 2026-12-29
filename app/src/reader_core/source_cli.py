@@ -1,10 +1,10 @@
-"""Live source checks for Milestone 0. Run locally with your own keys.
+"""Live checks of one source. Run locally with your own keys.
 
-    uv run python -m reader_core.spike_cli rss https://example.substack.com/feed
-    uv run python -m reader_core.spike_cli person https://someones.blog/about
-    uv run python -m reader_core.spike_cli web "production agent postmortem"   # TAVILY_API_KEY from .dev.vars
-    uv run python -m reader_core.spike_cli bsky "agent evals"          # public, may 403
-    BLUESKY_HANDLE=... BLUESKY_APP_PASSWORD=... uv run python -m reader_core.spike_cli bsky "agent evals"
+    uv run python -m reader_core.source_cli rss https://example.substack.com/feed
+    uv run python -m reader_core.source_cli person https://someones.blog/about
+    uv run python -m reader_core.source_cli web "production agent postmortem"   # TAVILY_API_KEY from .dev.vars
+    uv run python -m reader_core.source_cli bsky "agent evals"          # public, may 403
+    BLUESKY_HANDLE=... BLUESKY_APP_PASSWORD=... uv run python -m reader_core.source_cli bsky "agent evals"
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ async def main(cmd: str, arg: str):
         elif cmd == "web":
             key = os.environ.get("TAVILY_API_KEY")
             if not key:
-                sys.exit("TAVILY_API_KEY is not set (add it to spike/worker/.dev.vars)")
+                sys.exit("TAVILY_API_KEY is not set (add it to app/.dev.vars)")
             show(await TavilySearchAdapter(f, key).retrieve(RetrievalRequest(query=arg, max_results=10)))
         elif cmd == "bsky":
             a = BlueskyAdapter(f, os.environ.get("BLUESKY_HANDLE"), os.environ.get("BLUESKY_APP_PASSWORD"))

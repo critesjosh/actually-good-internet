@@ -1,4 +1,4 @@
-// The real login for the reader's tests (spike/worker/tests/test_login.py): the same settings and routes,
+// The real login for the reader's tests (app/tests/test_login.py): the same settings and routes,
 // on SQLite with the tables from migrations/, reached over plain HTTP instead of a binding. Google,
 // GitHub and Turnstile are played here. Prints its port when it is ready, and gives the emails it would have sent at /test/mails.
 import { readdirSync, readFileSync } from "node:fs";

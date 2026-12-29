@@ -1,6 +1,6 @@
 """Build today's editions on this machine and write them as HTML pages.
 
-    cd spike/worker/src
+    cd app/src
     uv run python -m reader_core.edition_cli --out /tmp/reader          # all feeds
     uv run python -m reader_core.edition_cli ai-agents --out /tmp/reader
 
