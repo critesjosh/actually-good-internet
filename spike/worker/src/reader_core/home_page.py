@@ -11,7 +11,7 @@ from __future__ import annotations
 from .home_fonts import FIGTREE, MICHROMA
 from .limits import FREE_SUBSCRIPTIONS, FREE_TOPICS, PAID_PRICES, PAID_SUBSCRIPTIONS, PAID_TOPICS
 from .page import HEADERS, _e
-from .web_app import APP_NAME, ICON_URL
+from .web_app import APP_NAME, ICON_URL, SOURCE_URL
 
 NIGHT = "#0b0907"
 HOME_HEADERS = {**HEADERS, "Content-Security-Policy": HEADERS["Content-Security-Policy"].replace("font-src 'self'", "font-src data:")}
@@ -204,5 +204,5 @@ def render_home(*, sign_ups: bool | None, plans: bool, board: bool = False) -> s
         f'<div class="after">{SUNRISE}<div class="screen"><p class="top"></p><div class="both"><h1>Actually<br>Good<br>Internet</h1>'
         f'<div class="side"><p class="say">A short page of good posts on topics you pick, once a day. Then it lets you go.</p>{go}{under}</div></div></div></div></div>'
         f'{NOT_THAT}<div class="band sun"><div class="in pair {"two" if plans else "one"}">{_sample(board)}{f"{_plans(board)}{go}</section>" if plans else ""}</div></div>{YOUR_AI}</main>'
-        f'<footer class="links"><div class="in"><span>Part of a balanced info diet</span>{'<a href="/board">Board</a>' if board else ""}<a href="/your-ai">Use your own AI</a><a href="/sign-in">Sign in</a><a href="/about">About</a><a href="/privacy">Privacy policy</a></div></footer></body></html>'
+        f'<footer class="links"><div class="in"><span>Part of a balanced info diet</span>{'<a href="/board">Board</a>' if board else ""}<a href="/your-ai">Use your own AI</a><a href="/sign-in">Sign in</a><a href="/about">About</a><a href="/privacy">Privacy policy</a><a href="{SOURCE_URL}">Source code</a></div></footer></body></html>'
     )

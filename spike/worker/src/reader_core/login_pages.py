@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from .feeds import FeedSpec
 from .login import Person
-from .page import HAS_POLICY, HEADERS, _button, _day, _e, _shell
+from .page import FOOT, HAS_POLICY, HEADERS, _button, _day, _e, _shell
 from .web_app import APP_NAME
 
 PROVIDERS = {"google": "Google", "github": "GitHub"}
@@ -46,7 +46,7 @@ def problem_of(code: str) -> str:
 def _page(title: str, body: str, problem: str = "", note: str = "") -> str:
     said = f'<p role="alert"><b>{_e(problem)}</b></p>' if problem else ""
     said += f'<p role="status">{_e(note)}</p>' if note else ""
-    policy = '<p class="notes"><a href="/about">About</a> · <a href="/privacy">Privacy policy</a></p>' if HAS_POLICY.get() else ""
+    policy = FOOT if HAS_POLICY.get() else ""
     return _shell(title, [], None, f"<h1>{title}</h1>{said}{body}{policy}", links={})  # no menus, since nothing opens yet
 
 

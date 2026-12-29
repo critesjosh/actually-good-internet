@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 APP_NAME = "Actually Good Internet"
 SHORT_NAME = "AGI"  # under the icon on a phone, where the full name would be cut off
+SOURCE_URL = "https://github.com/critesjosh/actually-good-internet"  # the public code. If yours differs, link to that
 LIGHT, DARK = "#fbfaf7", "#191a1b"  # the page backgrounds in page.CSS
 
 ICON_SVG = (

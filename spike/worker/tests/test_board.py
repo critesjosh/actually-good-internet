@@ -22,6 +22,7 @@ from reader_core.profile import Profile
 from reader_core.store import EditionStore, _ago
 from reader_core.topic_form import version_of
 from reader_core.upkeep import forget_account, forget_leftovers, forget_removed_topics
+from reader_core.web_app import SOURCE_URL
 
 from .conftest import FakeFetcher, json_resp
 from .test_entry import BOARD_FORMS, HOME, Step, entry, get, location
@@ -149,7 +150,7 @@ async def test_only_the_last_editions_are_shown(db, world):
 
 async def test_links_that_strangers_chose_are_not_vouched_for(db, world):
     body = (await see(world, f"/board/{await posted(db, world)}"))[2]
-    outside = re.findall(r'<a href="https?://[^>]*>', body)
+    outside = [a for a in re.findall(r'<a href="https?://[^>]*>', body) if a != f'<a href="{SOURCE_URL}">']  # that one is ours
     assert outside and all("nofollow ugc" in a and "noopener" in a for a in outside)
 
 

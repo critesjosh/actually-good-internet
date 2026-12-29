@@ -427,6 +427,8 @@ and paid plans once [Stripe is set up](#the-paid-plan). Its sample edition is ma
 
 The text is in `reader_core/public_pages.py` and says what the code does, so a change to what is stored, sent or kept has to change it too.
 
+`/about` and the foot of the public pages link to the source code: `SOURCE_URL` in `reader_core/web_app.py`. If you publish a changed copy, put its address there.
+
 While Cloudflare Access is in front, let them through as for [feeds](#editions-in-a-feed-reader): add the patterns `/about`,
 `/privacy` and `/fonts/*` under **Public path overrides**. Without the last one they show in the system's own font. Then check in a private window that both open and that `/` still asks you to sign in.
 

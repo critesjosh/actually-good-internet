@@ -7,6 +7,7 @@ import pytest
 
 from reader_core.limits import FREE_TOPICS, PAID_PRICES, PAID_TOPICS
 from reader_core.login import SESSION_COOKIE
+from reader_core.web_app import SOURCE_URL
 
 from .test_billing import SETTINGS
 from .test_entry import entry, get
@@ -38,7 +39,7 @@ async def test_it_opens_without_a_sign_in_or_the_database(login):
     status, headers, body = await home()
     assert status == 200 and "<title>Actually Good Internet</title>" in body and "made up by us" in body
     policy = headers[b"content-security-policy"].decode()
-    assert "font-src data:" in policy and "default-src 'none'" in policy and "http" not in body.replace("http%3A//www.w3.org", "")  # nothing from other sites
+    assert "font-src data:" in policy and "default-src 'none'" in policy and "http" not in body.replace("http%3A//www.w3.org", "").replace(f'<a href="{SOURCE_URL}">', "")  # nothing from other sites
     assert links(body) == {"/sign-in", "/sign-up", "/about", "/privacy", "/board", "/your-ai"}
 
 

@@ -7,6 +7,7 @@ import pytest
 
 from reader_core.login_pages import render_sign_up
 from reader_core.page import HAS_POLICY
+from reader_core.web_app import SOURCE_URL
 
 from .test_entry import entry, get
 
@@ -35,6 +36,13 @@ async def test_they_link_to_each_other_and_say_whom_to_write_to():
     about, privacy = [(await get(p, CONTACT_EMAIL="a&b@reader.example"))[2] for p in ("/about", "/privacy")]
     assert 'href="/privacy"' in about and 'href="/about"' in privacy
     assert 'href="mailto:a&amp;b@reader.example"' in privacy
+
+
+async def test_the_code_is_linked_from_the_about_page_and_under_the_others():
+    link = f'<a href="{SOURCE_URL}">'
+    assert link in (await get("/about", CONTACT_EMAIL=CONTACT))[2]
+    assert link in (await get("/sign-in", CONTACT_EMAIL=CONTACT, LOGIN=object()))[2]
+    assert link in (await get("/", DB=NoDatabase(), CONTACT_EMAIL=CONTACT, LOGIN=object()))[2]
 
 
 async def test_the_home_page_offers_an_account_only_where_there_is_a_login():

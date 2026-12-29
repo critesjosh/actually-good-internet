@@ -28,7 +28,7 @@ from .text import excerpt
 from .topic_draft import MAX_SENTENCE, MIN_SENTENCE
 from .topic_file import maybe_private
 from .topic_form import boxes, label_of, version_of
-from .web_app import APP_NAME, DARK, ICON_URL, LIGHT
+from .web_app import APP_NAME, DARK, ICON_URL, LIGHT, SOURCE_URL
 
 EXCERPT_CHARS = 420
 AI_LABEL = '<span class="ai">AI note</span> '  # so the note isn't taken for the author's words
@@ -37,6 +37,7 @@ HAS_PLAN: ContextVar[bool] = ContextVar("has_plan", default=False)  # whether th
 HAS_POLICY: ContextVar[bool] = ContextVar("has_policy", default=False)  # whether /about and /privacy exist, set for each request
 HAS_BOARD: ContextVar[bool] = ContextVar("has_board", default=False)  # whether there is a public board here, set for each request
 FOLLOWED: ContextVar[list[tuple[str, str]]] = ContextVar("followed", default=[])  # (ID, name) of the topics on it that this reader follows, for the menu
+FOOT = f'<p class="notes"><a href="/about">About</a> · <a href="/privacy">Privacy policy</a> · <a href="{SOURCE_URL}">Source code</a></p>'  # under pages for people without a sign-in
 NOT_FOR_ME = {  # why -> the button, what it does, and what the post says afterwards. ranking.NOT_FOR_ME has what the model is told
     "less": ("Less like this", "Similar posts rank lower in this topic", "Got it. Similar posts will rank lower in {}."),
     "known": ("I already know this", "Fewer introductions, more depth", "Got it. {} will have fewer introductions to this, and more depth."),

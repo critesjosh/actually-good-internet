@@ -9,7 +9,7 @@ from .board import COPIES_FOR, MAX_NAME, MAX_REASON, MIN_NAME, SHOWN_EDITIONS, P
 from .board_check import NAMES
 from .feeds import FeedSpec
 from .limits import PAID_SUBSCRIPTIONS
-from .page import AI_LABEL, HAS_PLAN, _button, _count, _day, _e, _label, _problems, _shell, _site, _topic_menu
+from .page import AI_LABEL, FOOT, HAS_PLAN, _button, _count, _day, _e, _label, _problems, _shell, _site, _topic_menu
 from .rss import RSS
 from .sources import SOURCES, author_shown, network
 from .text import excerpt
@@ -28,7 +28,7 @@ def _out(url: str, label: str) -> str:
 
 def _page(title: str, topics: list[FeedSpec] | None, body: str, current: str = "/board") -> str:
     if topics is None:
-        body += '<p class="notes"><a href="/about">About</a> · <a href="/privacy">Privacy policy</a></p>'
+        body += FOOT
     return _shell(title, topics or [], current, body, visitor=topics is None)
 
 

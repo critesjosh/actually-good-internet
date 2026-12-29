@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from .page import HAS_LOGIN, HAS_PLAN, _e, _shell
 from .plan_page import offer
-from .web_app import APP_NAME
+from .web_app import APP_NAME, SOURCE_URL
 
 POLICY_DATE = "December 29, 2026"
 
@@ -93,11 +93,16 @@ YOUR_AI = """
 <p>If you already use an AI like Claude, you can connect it. Then you can ask it what’s in your editions, or have it make and change your topics. <a href="/your-ai">How to connect it</a></p>
 """
 
+OPEN_CODE = f"""
+<h2>The code is open</h2>
+<p><a href="{SOURCE_URL}">Read it on GitHub</a>, or <a href="{SOURCE_URL}/tree/main/spike/worker#readme">run your own copy</a> on Cloudflare.</p>
+"""
+
 
 def render_about() -> str:
     more = '<p><a href="/sign-in">Sign in</a> or <a href="/sign-up">create an account</a></p>' if HAS_LOGIN.get() else "<p>It isn’t open to everyone yet.</p>"
     price = f"<h2>What it costs</h2><p>{offer()} Sales tax may be added where it applies.</p>" if HAS_PLAN.get() else ""
-    return _shell("About", [], None, ABOUT + (YOUR_AI if HAS_LOGIN.get() else "") + price + more, links={})
+    return _shell("About", [], None, ABOUT + (YOUR_AI if HAS_LOGIN.get() else "") + price + OPEN_CODE + more, links={})
 
 
 def render_privacy(contact: str) -> str:
