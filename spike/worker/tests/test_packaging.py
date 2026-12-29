@@ -44,8 +44,10 @@ def test_the_login_and_the_reader_are_at_the_same_address():
     assert login["vars"]["BASE_URL"] == f"https://{own['vars']['SITE_HOST']}"
 
 
-def test_every_secret_the_button_asks_for_is_described():
-    secrets = {line.split("=")[0] for line in (HERE / ".dev.vars.example").read_text().splitlines() if "=" in line}
+def test_the_button_asks_only_for_the_required_key_and_describes_it():
+    lines = (HERE / ".dev.vars.example").read_text().splitlines()
+    secrets = {line.split("=")[0] for line in lines if "=" in line and not line.startswith("#")}
+    assert secrets == {"OPENROUTER_API_KEY"}  # the button's form refuses an empty field, so an optional key can't be here
     described = json.loads((HERE / "package.json").read_text())["cloudflare"]["bindings"]
     assert secrets | set(SHARED["vars"]) == set(described)
 

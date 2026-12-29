@@ -23,8 +23,8 @@ Everything below happens in a browser. This folder is the whole app.
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/critesjosh/actually-good-internet/tree/main/spike/worker)
 
 Cloudflare copies the code to your GitHub or
-GitLab account, creates the database and asks for the keys above. Leave the optional ones empty if you don't have them:
-you can add them later. Keep the suggested build and deploy commands.
+GitLab account, creates the database and asks for your OpenRouter key. You can add the optional keys
+[later](#change-the-settings). Keep the suggested build and deploy commands.
 
 If the deploy fails with an error about D1 or permissions, see [When something doesn't work](#when-something-doesnt-work).
 
@@ -51,6 +51,7 @@ You can open the setup page again at `/setup`.
 ## Change the settings
 
 - **Keys:** in Cloudflare, open the reader, then **Settings > Variables and Secrets**. Add each as a **Secret**, then select **Deploy**.
+  The optional ones are `BLUESKY_HANDLE` (like `name.bsky.social`) with `BLUESKY_APP_PASSWORD`, and `TAVILY_API_KEY`.
 - **Everything else** is in `wrangler.jsonc` in your copy of the code: the time of the daily run (`crons`), the model and
   the daily limit (`vars`). Change it there, not in Cloudflare, since the next deploy puts back what the file says.
   You can edit the file on GitHub. Saving it to the main branch deploys it.

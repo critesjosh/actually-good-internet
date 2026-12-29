@@ -1,7 +1,8 @@
-# The deploy button asks for these. For `pywrangler dev` and the local commands,
+# The deploy button asks for each key here that has no # in front, and refuses an empty one.
+# For `pywrangler dev` and the local commands,
 # copy this file to .dev.vars and fill it in. Never commit .dev.vars.
 OPENROUTER_API_KEY=
-# Optional
-BLUESKY_HANDLE=
-BLUESKY_APP_PASSWORD=
-TAVILY_API_KEY=
+# Optional: remove the # to use them
+# BLUESKY_HANDLE=
+# BLUESKY_APP_PASSWORD=
+# TAVILY_API_KEY=
